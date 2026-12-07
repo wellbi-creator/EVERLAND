@@ -22,8 +22,8 @@ export class WorldScene extends Phaser.Scene {
   stone = 0;
   boards = 0;
   campfires = 0;
-  private worldWidth = 3000;
-  private worldHeight = 2100;
+  private worldWidth = 4200;
+  private worldHeight = 2600;
 
   constructor() { super('WorldScene'); }
 
@@ -87,6 +87,8 @@ export class WorldScene extends Phaser.Scene {
       }
     }
 
+    this.drawSnowBiome();
+
     // Quiet pond with layered shoreline.
     g.fillStyle(0x3f6744, 0.45).fillEllipse(2240, 520, 610, 350);
     g.fillStyle(0xd0bd7d, 1).fillEllipse(2240, 505, 560, 300);
@@ -125,7 +127,7 @@ export class WorldScene extends Phaser.Scene {
       const y = (i * 127 + 90) % this.worldHeight;
       const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 940, 950) < 790;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 330;
-      if (!inStarterSafeZone && !nearPond && Phaser.Math.Distance.Between(x, y, 650, 1150) > 180) this.createSceneryTree(x, y, i % 4);
+      if (x < 2920 && !inStarterSafeZone && !nearPond && Phaser.Math.Distance.Between(x, y, 650, 1150) > 180) this.createSceneryTree(x, y, i % 4);
     }
 
     this.add.text(940, 365, 'ЛОББИ EVERLAND', {
@@ -140,6 +142,97 @@ export class WorldScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(100);
   }
 
+
+
+  private drawSnowBiome() {
+    const g = this.add.graphics();
+    // Snowfield begins beyond the forest, with a jagged natural border.
+    g.fillStyle(0xc9dce0, 1).fillRect(3000, 0, 1200, this.worldHeight);
+    for (let y = 0; y < this.worldHeight; y += 48) {
+      for (let x = 3000; x < this.worldWidth; x += 48) {
+        const seed = (x * 19 + y * 23) % 13;
+        g.fillStyle(seed < 3 ? 0xe7f0ed : seed > 9 ? 0xb9d0d5 : 0xd4e3e3, 1);
+        g.fillRect(x, y, 48, 48);
+        g.fillStyle(0xffffff, 0.38);
+        g.fillRect(x + 8 + seed % 9, y + 10, 12, 3);
+        g.fillRect(x + 28, y + 29 + seed % 7, 7, 3);
+      }
+    }
+    // A soft, broken transition of snow patches along the forest edge.
+    for (let y = 0; y < this.worldHeight; y += 105) {
+      const edge = 2920 + ((y * 17) % 150);
+      g.fillStyle(0xd5e4df, 0.88);
+      g.fillEllipse(edge, y + 35, 260, 145);
+      g.fillStyle(0xe7efeb, 0.72);
+      g.fillEllipse(edge + 48, y + 22, 150, 88);
+    }
+    // Distant icy mountain ridge.
+    g.fillStyle(0x9bb8c2, 1);
+    g.fillTriangle(3100, 650, 3400, 110, 3710, 650);
+    g.fillTriangle(3440, 620, 3790, 40, 4140, 620);
+    g.fillStyle(0xeaf4f1, 1);
+    g.fillTriangle(3400, 110, 3340, 235, 3470, 235);
+    g.fillTriangle(3790, 40, 3710, 180, 3860, 180);
+    g.fillStyle(0x789ba8, 0.45);
+    g.fillTriangle(3100, 650, 3400, 110, 3500, 650);
+    // Frozen lake with layered icy shore.
+    g.fillStyle(0x9ab8bd, 0.55).fillEllipse(3650, 1740, 650, 390);
+    g.fillStyle(0xeaf0e8, 1).fillEllipse(3650, 1720, 590, 330);
+    g.fillStyle(0x83bdc8, 1).fillEllipse(3650, 1705, 530, 275);
+    g.fillStyle(0xd8f0ed, 0.7).fillEllipse(3550, 1650, 210, 34);
+    g.fillStyle(0xf4ffff, 0.55).fillEllipse(3740, 1770, 160, 20);
+    this.waterAreas.push({ x: 3650, y: 1705, radiusX: 265, radiusY: 138 });
+    this.add.text(3600, 1450, 'ЗАМЁРЗШЕЕ ОЗЕРО', {
+      fontFamily: 'monospace', fontSize: '19px', color: '#f5ffff',
+      stroke: '#537b89', strokeThickness: 5,
+    }).setOrigin(0.5).setDepth(100);
+    this.add.text(3550, 300, 'СНЕЖНЫЕ ПЕРЕВАЛЫ', {
+      fontFamily: 'monospace', fontSize: '24px', color: '#ffffff',
+      stroke: '#567887', strokeThickness: 6,
+      shadow: { offsetX: 2, offsetY: 3, color: '#587987', blur: 0, fill: true },
+    }).setOrigin(0.5).setDepth(100);
+    // Snow-covered conifers and mineral deposits.
+    const pines: Array<[number, number]> = [
+      [3160,850],[3310,980],[3900,760],[4070,920],[3220,1390],
+      [3420,1280],[3970,1320],[4120,1510],[3130,1930],[3340,2180],
+      [3890,2180],[4100,2350],[3500,2420],[3750,1050]
+    ];
+    pines.forEach(([x,y],i) => this.createSnowPine(x,y,i%3));
+    const rocks: Array<[number,number]> = [
+      [3260,560],[3490,830],[4050,570],[3160,1640],[3400,1950],
+      [3950,1940],[4140,1840],[3650,2290],[3820,900]
+    ];
+    rocks.forEach(([x,y]) => this.createSnowRock(x,y));
+  }
+
+  private createSnowPine(x: number, y: number, variant: number) {
+    const tree = this.add.container(x, y);
+    const scale = 0.9 + variant * 0.12;
+    tree.add([
+      this.add.ellipse(0, 28, 86, 24, 0x829da0, 0.28),
+      this.add.rectangle(0, 5, 18, 62, 0x76543d),
+      this.add.triangle(0, -42, -42, 44, 42, 44, 0x285b58),
+      this.add.triangle(0, -67, -35, 38, 35, 38, 0x34716b),
+      this.add.triangle(0, -91, -26, 31, 26, 31, 0x43847a),
+      this.add.triangle(-5, -63, -24, 22, 10, 22, 0xeaf2ed),
+      this.add.triangle(7, -91, -16, 18, 17, 18, 0xf4f8f2),
+      this.add.rectangle(-1, -6, 8, 10, 0x9a7652),
+    ]);
+    tree.setScale(scale).setDepth(y + 30);
+    this.nodes.push({ sprite: tree, kind: 'wood', x, y, amount: 3 });
+  }
+
+  private createSnowRock(x: number, y: number) {
+    const rock = this.add.container(x, y);
+    rock.add([
+      this.add.ellipse(0, 20, 72, 20, 0x829da0, 0.3),
+      this.add.polygon(0, -4, [-36,12,-27,-17,-7,-34,27,-18,36,10], 0x718c99).setStrokeStyle(3,0x506e7b),
+      this.add.polygon(-4,-15,[-20,2,-14,-18,-3,-28,9,-16],0xe8f1ed),
+      this.add.polygon(17,-7,[7,4,13,-13,25,-17,30,-3],0xb8cdd0),
+    ]);
+    rock.setDepth(y + 25);
+    this.nodes.push({ sprite: rock, kind: 'stone', x, y, amount: 2 });
+  }
 
   private createLobbyFountain(x: number, y: number) {
     const fountain = this.add.container(x, y);
@@ -342,7 +435,7 @@ export class WorldScene extends Phaser.Scene {
       const y = 100 + (i * 149) % (this.worldHeight - 200);
       const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 940, 950) < 790;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 320;
-      if (inStarterSafeZone || nearPond) continue;
+      if (inStarterSafeZone || nearPond || x >= 2920) continue;
       const kind = i % 4 === 0 ? 'stone' : 'wood';
       const node = this.add.container(x, y);
       if (kind === 'wood') {
