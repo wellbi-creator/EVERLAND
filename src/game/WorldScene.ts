@@ -275,7 +275,7 @@ export class WorldScene extends Phaser.Scene {
     if (moving) {
       this.moveTime += delta;
       this.facing = dx < -0.05 ? -1 : dx > 0.05 ? 1 : this.facing;
-      this.playerBody.setScaleX(this.facing);
+      this.playerBody.setScale(this.facing, 1);
       this.playerLegs.y = 10 + Math.sin(this.moveTime / 75) * 3;
       this.playerBody.y = -7 + Math.abs(Math.sin(this.moveTime / 75)) * 2;
     } else {
