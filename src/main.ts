@@ -239,11 +239,6 @@ document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((button) =>
   button.addEventListener('click', () => openPanel(button.dataset.panel ?? 'inventory'));
 });
 document.querySelector('#close-panel')!.addEventListener('click', () => panel.classList.add('hidden'));
-document.querySelector('#touch-action')!.addEventListener('click', () => {
-  const scene = game.scene.getScene('WorldScene') as WorldScene;
-  scene.gatherNearby();
-  syncResources();
-});
 window.addEventListener('everland:resources', syncResources);
 
 if (supabase) {
