@@ -36,17 +36,31 @@ function openPanel(kind: string) {
     inventory: ['Инвентарь', '<div class="inventory-grid"><div>🪵<b id="panel-wood">0</b><small>Дерево</small></div><div>🪨<b id="panel-stone">0</b><small>Камень</small></div></div><p class="muted">Собранные ресурсы хранятся здесь.</p>'],
     gather: ['Сбор ресурсов', '<p>Подойди к дереву или камню. На компьютере нажми <b>E</b>, на телефоне — кнопку действия.</p>'],
     craft: ['Мастерская', '<div class="recipe"><span>🪵 Деревянные доски</span><b>10 дерева</b><button disabled>Скоро</button></div><div class="recipe"><span>🔥 Костёр</span><b>8 дерева · 4 камня</b><button disabled>Скоро</button></div><p class="muted">Рецепты будут открываться по мере развития персонажа.</p>'],
-    menu: ['Путешествие', '<p><b>EVERLAND</b> — твой мир только начинается.</p><button class="panel-action" id="open-account">👤 Аккаунт и профиль</button><p class="muted">Сохранения, миры и серверы подключим следующим этапом.</p>'],
-    account: ['Аккаунт', '<p class="muted">Подключаем аккаунт…</p>'],
+    menu: ['Путешествие', '<p><b>EVERLAND</b> — твой мир только начинается.</p><p class="muted">Исследуй земли, собирай ресурсы и создавай свой дом.</p><button class="panel-action" id="open-profile">👤 Открыть профиль</button><button class="panel-action" id="open-settings">⚙ Настройки мира</button>'],
+    profile: ['Профиль игрока', '<p class="muted">Загружаем профиль путешественника…</p>'],
+    settings: ['Настройки', '<div class="settings-group"><h3>ИГРА</h3><div class="settings-row"><span>Язык интерфейса</span><select id="setting-language"><option value="ru">Русский</option><option value="en">English</option></select></div><div class="settings-row"><span>Звуковые эффекты</span><input id="setting-sound" type="checkbox" checked></div><div class="settings-row"><span>Музыка</span><input id="setting-music" type="checkbox" checked></div></div><div class="settings-group"><h3>УПРАВЛЕНИЕ</h3><p class="muted">На телефоне — виртуальный джойстик и кнопка действия. На компьютере — WASD или стрелки, E для взаимодействия.</p></div><div class="settings-group"><h3>ЭКРАН</h3><p class="muted">Для комфортной игры используй горизонтальную ориентацию.</p></div>'],
+    account: ['Профиль игрока', '<p class="muted">Загружаем профиль…</p>'],
   };
   const [heading, html] = views[kind] ?? views.menu;
   title.textContent = heading;
   content.innerHTML = html;
   panel.classList.remove('hidden');
   syncResources();
-  if (kind === 'account') void renderAccount();
+  if (kind === 'profile' || kind === 'account') void renderAccount();
   if (kind === 'menu') {
-    document.querySelector('#open-account')?.addEventListener('click', () => openPanel('account'));
+    document.querySelector('#open-profile')?.addEventListener('click', () => openPanel('profile'));
+    document.querySelector('#open-settings')?.addEventListener('click', () => openPanel('settings'));
+  }
+  if (kind === 'settings') {
+    const language = document.querySelector<HTMLSelectElement>('#setting-language');
+    const sound = document.querySelector<HTMLInputElement>('#setting-sound');
+    const music = document.querySelector<HTMLInputElement>('#setting-music');
+    if (language) language.value = localStorage.getItem('everland-language') ?? 'ru';
+    if (sound) sound.checked = localStorage.getItem('everland-sound') !== 'off';
+    if (music) music.checked = localStorage.getItem('everland-music') !== 'off';
+    language?.addEventListener('change', () => localStorage.setItem('everland-language', language.value));
+    sound?.addEventListener('change', () => localStorage.setItem('everland-sound', sound.checked ? 'on' : 'off'));
+    music?.addEventListener('change', () => localStorage.setItem('everland-music', music.checked ? 'on' : 'off'));
   }
 }
 
@@ -89,11 +103,17 @@ async function renderAccount() {
       return;
     }
     const profile = activeProfile;
+    const scene = game.scene.getScene('WorldScene') as WorldScene | undefined;
     content.innerHTML = `
-      <div class="account-card">
+      <div class="profile-hero">
         <div class="account-avatar">✦</div>
-        <div><strong>${escapeHtml(profile.username)}</strong><small>${escapeHtml(activeUser.email ?? '')}</small></div>
-        <span class="online-dot"></span>
+        <div><strong>${escapeHtml(profile.username)}</strong><small class="muted" style="display:block;margin-top:5px">${escapeHtml(activeUser.email ?? '')}</small><small class="muted">Путешественник EVERLAND</small></div>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat"><b>${scene?.wood ?? 0}</b><small>ДЕРЕВО СОБРАНО</small></div>
+        <div class="profile-stat"><b>${scene?.stone ?? 0}</b><small>КАМНЯ ДОБЫТО</small></div>
+        <div class="profile-stat"><b>1</b><small>ОТКРЫТЫЙ МИР</small></div>
+        <div class="profile-stat"><b>1</b><small>УРОВЕНЬ</small></div>
       </div>
       <form id="profile-form" class="account-form">
         <label for="profile-username">Игровой ник</label>
@@ -218,7 +238,6 @@ async function renderAccount() {
 document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((button) => {
   button.addEventListener('click', () => openPanel(button.dataset.panel ?? 'inventory'));
 });
-document.querySelector('#menu-button')!.addEventListener('click', () => openPanel('menu'));
 document.querySelector('#close-panel')!.addEventListener('click', () => panel.classList.add('hidden'));
 document.querySelector('#touch-action')!.addEventListener('click', () => {
   const scene = game.scene.getScene('WorldScene') as WorldScene;
@@ -231,7 +250,7 @@ if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => {
     activeUser = session?.user ?? null;
     if (!activeUser) activeProfile = null;
-    if (!panel.classList.contains('hidden') && title.textContent === 'Аккаунт') {
+    if (!panel.classList.contains('hidden') && title.textContent.includes('Профиль')) {
       queueMicrotask(() => void renderAccount());
     }
   });
