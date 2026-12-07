@@ -151,51 +151,85 @@ export class WorldScene extends Phaser.Scene {
 
   private createHouse(x: number, y: number, roofColor: number, label: string) {
     const house = this.add.container(x, y);
-    const roofDark = Phaser.Display.Color.IntegerToColor(roofColor).darken(22).color;
-    const roofLight = Phaser.Display.Color.IntegerToColor(roofColor).lighten(16).color;
+    const roofDark = Phaser.Display.Color.IntegerToColor(roofColor).darken(25).color;
+    const roofLight = Phaser.Display.Color.IntegerToColor(roofColor).lighten(18).color;
 
-    // Soft shadow, stone foundation and a small timber porch.
+    // Ground shadow and stone foundation.
     house.add([
       this.add.ellipse(0, 68, 226, 54, 0x263b29, 0.38),
       this.add.rectangle(0, 52, 174, 18, 0x78634a).setStrokeStyle(3, 0x51402f),
       this.add.rectangle(0, 42, 164, 12, 0xb5a17b),
+      // Main timber-and-plaster walls.
       this.add.rectangle(0, 5, 154, 112, 0xd8c49a).setStrokeStyle(5, 0x6b5138),
-      this.add.rectangle(0, 57, 164, 10, 0x796044),
       this.add.rectangle(-71, 5, 12, 108, 0x79563a),
       this.add.rectangle(71, 5, 12, 108, 0x79563a),
-      this.add.rectangle(0, -47, 150, 8, 0xead8ae),
-      // Roof with layered eaves, shingles and a chimney.
-      this.add.rectangle(53, -102, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
-      this.add.polygon(0, -78, [0, -66, -116, 35, 116, 35], roofDark).setStrokeStyle(7, 0x49372c),
-      this.add.polygon(-28, -81, [0, -52, -78, 20, 0, 20], roofColor),
-      this.add.polygon(28, -81, [0, -52, 0, 20, 78, 20], roofLight),
-      this.add.rectangle(0, -43, 232, 9, roofDark).setStrokeStyle(2, 0x49372c),
-      // Timber frame and front door.
+      this.add.rectangle(0, 57, 164, 10, 0x796044),
+      // Door and windows.
       this.add.rectangle(-4, 5, 38, 65, 0x65432e).setStrokeStyle(4, 0x493326),
       this.add.rectangle(-4, -26, 48, 8, 0x795337),
       this.add.rectangle(-4, 5, 5, 56, 0x956b42),
       this.add.circle(9, 7, 4, 0xe5bd69),
-      // Windows with wooden frames and crossbars.
       this.add.rectangle(-49, -5, 34, 36, 0x8ac7c8).setStrokeStyle(5, 0x684d38),
       this.add.rectangle(47, -5, 34, 36, 0x8ac7c8).setStrokeStyle(5, 0x684d38),
       this.add.rectangle(-49, -5, 4, 34, 0x684d38),
       this.add.rectangle(-49, -5, 32, 4, 0x684d38),
       this.add.rectangle(47, -5, 4, 34, 0x684d38),
       this.add.rectangle(47, -5, 32, 4, 0x684d38),
-      // Porch posts and roof support.
+      // Porch.
       this.add.rectangle(-83, 25, 8, 60, 0x765034),
       this.add.rectangle(83, 25, 8, 60, 0x765034),
       this.add.rectangle(0, -7, 190, 8, 0x765034),
       this.add.rectangle(-4, 47, 62, 7, 0x9a7448),
-      // Small wall details and warm window glow.
-      this.add.rectangle(-49, -5, 23, 25, 0xb5e0d5, 0.42),
-      this.add.rectangle(47, -5, 23, 25, 0xb5e0d5, 0.42),
-      this.add.rectangle(-38, 40, 10, 8, 0x8b9b55),
-      this.add.rectangle(-38, 34, 8, 6, 0xd9a45b),
+      // Chimney sits behind the roof.
+      this.add.rectangle(54, -119, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
     ]);
+
+    // A proper pitched gable roof: one high ridge, two sloping sides and visible eaves.
+    const roof = this.add.graphics();
+    roof.fillStyle(roofDark, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(-119, -48),
+      new Phaser.Geom.Point(0, -151),
+      new Phaser.Geom.Point(119, -48),
+    ], true);
+    roof.lineStyle(7, 0x49372c, 1);
+    roof.strokePoints([
+      new Phaser.Geom.Point(-119, -48),
+      new Phaser.Geom.Point(0, -151),
+      new Phaser.Geom.Point(119, -48),
+    ], false);
+    // Two distinct roof slopes, like a pitched wooden cottage roof.
+    roof.fillStyle(roofColor, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(-110, -51),
+      new Phaser.Geom.Point(-2, -143),
+      new Phaser.Geom.Point(-2, -49),
+    ], true);
+    roof.fillStyle(roofLight, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(2, -143),
+      new Phaser.Geom.Point(110, -51),
+      new Phaser.Geom.Point(2, -49),
+    ], true);
+    roof.lineStyle(4, 0x5a3e2d, 1);
+    roof.beginPath();
+    roof.moveTo(-119, -48);
+    roof.lineTo(119, -48);
+    roof.strokePath();
+    // Subtle shingle seams follow the roof slopes instead of crossing the walls.
+    roof.lineStyle(2, roofDark, 0.75);
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5;
+      const yy = -151 + t * 103;
+      const half = t * 119;
+      roof.beginPath();
+      roof.moveTo(-half, yy);
+      roof.lineTo(half, yy);
+      roof.strokePath();
+    }
+    house.add(roof);
     house.setDepth(y + 80);
 
-    // Solid footprint: the character can walk around the house, never through it.
     this.houseColliders.push({ left: x - 91, right: x + 91, top: y - 53, bottom: y + 67 });
 
     this.add.text(x, y + 104, label, {
