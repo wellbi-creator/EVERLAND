@@ -184,50 +184,20 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(54, -119, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
     ]);
 
-    // A proper pitched gable roof: one high ridge, two sloping sides and visible eaves.
-    const roof = this.add.graphics();
-    roof.fillStyle(roofDark, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(-119, -48),
-      new Phaser.Geom.Point(0, -151),
-      new Phaser.Geom.Point(119, -48),
-    ], true);
-    roof.lineStyle(7, 0x49372c, 1);
-    roof.strokePoints([
-      new Phaser.Geom.Point(-119, -48),
-      new Phaser.Geom.Point(0, -151),
-      new Phaser.Geom.Point(119, -48),
-    ], false);
-    // Two distinct roof slopes, like a pitched wooden cottage roof.
-    roof.fillStyle(roofColor, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(-110, -51),
-      new Phaser.Geom.Point(-2, -143),
-      new Phaser.Geom.Point(-2, -49),
-    ], true);
-    roof.fillStyle(roofLight, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(2, -143),
-      new Phaser.Geom.Point(110, -51),
-      new Phaser.Geom.Point(2, -49),
-    ], true);
-    roof.lineStyle(4, 0x5a3e2d, 1);
-    roof.beginPath();
-    roof.moveTo(-119, -48);
-    roof.lineTo(119, -48);
-    roof.strokePath();
-    // Subtle shingle seams follow the roof slopes instead of crossing the walls.
-    roof.lineStyle(2, roofDark, 0.75);
-    for (let i = 1; i <= 4; i++) {
-      const t = i / 5;
-      const yy = -151 + t * 103;
-      const half = t * 119;
-      roof.beginPath();
-      roof.moveTo(-half, yy);
-      roof.lineTo(half, yy);
-      roof.strokePath();
-    }
-    house.add(roof);
+    // Symmetrical pitched gable roof. Coordinates are local to the house,
+    // with the ridge centered above the wall and both eaves extending evenly.
+    house.add([
+      this.add.polygon(0, -94, [0, -57, -119, 46, 119, 46], roofDark)
+        .setStrokeStyle(7, 0x49372c),
+      this.add.polygon(-28, -96, [0, -53, -83, 43, 0, 43], roofColor),
+      this.add.polygon(28, -96, [0, -53, 0, 43, 83, 43], roofLight),
+      this.add.rectangle(0, -48, 238, 9, roofDark).setStrokeStyle(2, 0x49372c),
+      // Short horizontal shingle seams, clipped visually to each sloping side.
+      this.add.line(-1, -104, -61, -70, -6, -70, roofDark, 0.75).setLineWidth(2),
+      this.add.line(1, -104, 6, -70, 61, -70, roofDark, 0.75).setLineWidth(2),
+      this.add.line(-1, -80, -89, -49, -10, -49, roofDark, 0.65).setLineWidth(2),
+      this.add.line(1, -80, 10, -49, 89, -49, roofDark, 0.65).setLineWidth(2),
+    ]);
     house.setDepth(y + 80);
 
     this.houseColliders.push({ left: x - 91, right: x + 91, top: y - 53, bottom: y + 67 });
