@@ -17,16 +17,13 @@
       </header>
       <div class="location-pill">🌿 <span id="location-name">Зелёные земли</span></div>
       <main id="game-root"></main>
-      <div class="hint" id="hint">Подойди к дереву или камню и нажми E</div>
+      <div class="hint" id="hint">Нажми на дерево или камень, чтобы взаимодействовать</div>
       
       <section class="panel hidden" id="panel" aria-live="polite">
         <div class="panel-head"><h2 id="panel-title">Инвентарь</h2><button id="close-panel" aria-label="Закрыть">×</button></div>
         <div id="panel-content"></div>
       </section>
-      <div class="touch-controls" id="touch-controls" aria-label="Управление персонажем">
-        <div class="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
-        <button class="touch-action" id="touch-action" aria-label="Действие">🪓</button>
-      </div>
+      <div class="touch-controls" id="touch-controls" aria-label="Сенсорное управление"><div class="joy-base" aria-hidden="true"><div class="joy-knob" id="joy-knob"></div></div></div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
