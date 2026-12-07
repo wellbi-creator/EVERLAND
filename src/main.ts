@@ -181,7 +181,7 @@ async function renderAccount() {
       const { data: result, error } = await supabase!.auth.signUp({
         email,
         password,
-        options: { data: { username } },
+        options: { data: { username }, emailRedirectTo: window.location.origin },
       });
       if (error) {
         showAccountMessage(error.message, true);
