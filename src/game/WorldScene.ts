@@ -184,20 +184,40 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(54, -119, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
     ]);
 
-    // Symmetrical pitched gable roof. Coordinates are local to the house,
-    // with the ridge centered above the wall and both eaves extending evenly.
-    house.add([
-      this.add.polygon(0, -94, [0, -57, -119, 46, 119, 46], roofDark)
-        .setStrokeStyle(7, 0x49372c),
-      this.add.polygon(-28, -96, [0, -53, -83, 43, 0, 43], roofColor),
-      this.add.polygon(28, -96, [0, -53, 0, 43, 83, 43], roofLight),
-      this.add.rectangle(0, -48, 238, 9, roofDark).setStrokeStyle(2, 0x49372c),
-      // Short horizontal shingle seams, clipped visually to each sloping side.
-      this.add.line(-1, -104, -61, -70, -6, -70, roofDark, 0.75).setLineWidth(2),
-      this.add.line(1, -104, 6, -70, 61, -70, roofDark, 0.75).setLineWidth(2),
-      this.add.line(-1, -80, -89, -49, -10, -49, roofDark, 0.65).setLineWidth(2),
-      this.add.line(1, -80, 10, -49, 89, -49, roofDark, 0.65).setLineWidth(2),
-    ]);
+    // One connected gable roof, drawn in the house's own local coordinates.
+    // The eaves meet the top edge of the walls; both roof planes share one ridge.
+    const roof = this.add.graphics();
+    roof.fillStyle(roofDark, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(-105, -50),
+      new Phaser.Geom.Point(0, -142),
+      new Phaser.Geom.Point(105, -50),
+    ], true);
+    roof.lineStyle(7, 0x49372c, 1);
+    roof.strokePoints([
+      new Phaser.Geom.Point(-105, -50),
+      new Phaser.Geom.Point(0, -142),
+      new Phaser.Geom.Point(105, -50),
+    ], true);
+    // Two solid sloping roof faces; no detached decorative triangles or stray seams.
+    roof.fillStyle(roofColor, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(-98, -52),
+      new Phaser.Geom.Point(-2, -135),
+      new Phaser.Geom.Point(-2, -52),
+    ], true);
+    roof.fillStyle(roofLight, 1);
+    roof.fillPoints([
+      new Phaser.Geom.Point(2, -135),
+      new Phaser.Geom.Point(98, -52),
+      new Phaser.Geom.Point(2, -52),
+    ], true);
+    roof.lineStyle(8, 0x49372c, 1);
+    roof.beginPath();
+    roof.moveTo(-108, -50);
+    roof.lineTo(108, -50);
+    roof.strokePath();
+    house.add(roof);
     house.setDepth(y + 80);
 
     this.houseColliders.push({ left: x - 91, right: x + 91, top: y - 53, bottom: y + 67 });
