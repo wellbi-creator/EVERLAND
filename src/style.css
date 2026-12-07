@@ -47,3 +47,11 @@
 .settings-row select{max-width:145px;background:#14251b;color:#f5efd9;border:1px solid #53694c;border-radius:8px;padding:8px}
 @media(max-width:850px){.brand small{display:none}.brand strong{font-size:12px}.brand{gap:7px}.brand-mark{width:32px;height:32px}.topbar{height:56px;padding:0 9px;gap:7px}.resource-strip{gap:5px;font-size:11px}.resource-strip span{padding:6px}.top-actions{gap:4px}.top-actions .icon-button{width:34px;height:36px;border-radius:9px;font-size:15px}.panel{top:64px;right:9px;bottom:10px;width:min(350px,calc(100% - 18px));padding:15px}.touch-controls{left:12px;bottom:12px;transform:scale(.88);transform-origin:bottom left}.hint{bottom:15px;left:auto;right:12px;transform:none;max-width:48%;font-size:10px}}
 @media(max-height:520px){.topbar{height:46px}.panel{top:52px;bottom:8px}.touch-controls{bottom:8px;transform:scale(.72);transform-origin:bottom left}.hint{bottom:10px}.top-actions .icon-button{height:32px}}
+
+/* Invisible touch joystick: keeps the familiar touch zone without covering the world. */
+.touch-controls{left:0;bottom:0;width:46vw;height:100%;display:block;opacity:1;pointer-events:none;z-index:3}
+.joy-base{position:absolute;left:0;bottom:0;width:46vw;height:100%;max-width:360px;max-height:none;border:0;border-radius:0;background:transparent;box-shadow:none;opacity:0;pointer-events:auto;touch-action:none}
+.joy-knob{opacity:0}
+.touch-action{display:none!important}
+.hint{bottom:18px}
+@media(max-height:520px){.touch-controls{bottom:0}.hint{bottom:10px}}
