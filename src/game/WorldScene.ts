@@ -181,26 +181,27 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private createLobbyGardens() {
+    // Four compact, symmetrical garden beds placed neatly in the lobby corners.
     const plots: Array<[number, number, number, number]> = [
-      [700, 570, 250, 150], [940, 570, 250, 150],
-      [700, 1190, 250, 150], [940, 1190, 250, 150],
-      [470, 790, 150, 250], [470, 1050, 150, 250],
-      [1260, 790, 150, 250], [1260, 1050, 150, 250],
+      [690, 590, 150, 86], [1190, 590, 150, 86],
+      [690, 1310, 150, 86], [1190, 1310, 150, 86],
     ];
     for (const [x, y, w, h] of plots) {
       const plot = this.add.container(x, y);
       plot.add([
-        this.add.rectangle(0, 0, w + 18, h + 18, 0x8a603e).setStrokeStyle(5, 0x5e432e),
+        this.add.ellipse(0, h / 2 + 12, w + 26, 22, 0x34472e, 0.18),
+        this.add.rectangle(0, 0, w + 12, h + 12, 0x8a603e).setStrokeStyle(4, 0x5e432e),
         this.add.rectangle(0, 0, w, h, 0x765034),
+        this.add.rectangle(0, -h / 2 + 8, w - 10, 5, 0xb58a5b, 0.9),
       ]);
-      const rows = Math.max(3, Math.floor(h / 34));
-      const cols = Math.max(4, Math.floor(w / 32));
-      for (let row = 0; row < rows; row++) {
-        for (let col = 0; col < cols; col++) {
-          const px = -w / 2 + 18 + col * ((w - 36) / (cols - 1));
-          const py = -h / 2 + 18 + row * ((h - 36) / (rows - 1));
-          plot.add(this.add.ellipse(px, py, 17, 12, 0x477441));
-          plot.add(this.add.circle(px - 3, py - 5, 4, (row + col) % 2 ? 0xd7b85f : 0x9fbd68));
+      // Three tidy crop rows with evenly spaced sprouts.
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 6; col++) {
+          const px = -w / 2 + 18 + col * 23;
+          const py = -h / 2 + 20 + row * 23;
+          plot.add(this.add.ellipse(px, py + 4, 15, 8, 0x4d713e));
+          plot.add(this.add.rectangle(px - 2, py - 1, 5, 9, 0x6f984c));
+          plot.add(this.add.circle(px + 3, py - 6, 4, (row + col) % 2 ? 0xd7b85f : 0xaac66e));
         }
       }
       plot.setDepth(y + h / 2 + 10);
