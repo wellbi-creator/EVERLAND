@@ -55,3 +55,7 @@
 .touch-action{display:none!important}
 .hint{bottom:18px}
 @media(max-height:520px){.touch-controls{bottom:0}.hint{bottom:10px}}
+
+/* Invisible drag-to-move controls are handled directly by the game canvas. */
+.touch-controls,.joy-base,.joy-knob,.touch-action{display:none!important}
+.hint{bottom:18px}
