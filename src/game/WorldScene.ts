@@ -184,39 +184,22 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(54, -119, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
     ]);
 
-    // One connected gable roof, drawn in the house's own local coordinates.
-    // The eaves meet the top edge of the walls; both roof planes share one ridge.
+    // One connected gable roof: a single triangular silhouette joined to the wall eaves.
     const roof = this.add.graphics();
     roof.fillStyle(roofDark, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(-105, -50),
-      new Phaser.Geom.Point(0, -142),
-      new Phaser.Geom.Point(105, -50),
-    ], true);
+    roof.fillTriangle(-108, -50, 0, -142, 108, -50);
     roof.lineStyle(7, 0x49372c, 1);
-    roof.strokePoints([
-      new Phaser.Geom.Point(-105, -50),
-      new Phaser.Geom.Point(0, -142),
-      new Phaser.Geom.Point(105, -50),
-    ], true);
-    // Two solid sloping roof faces; no detached decorative triangles or stray seams.
+    roof.lineBetween(-108, -50, 0, -142);
+    roof.lineBetween(0, -142, 108, -50);
+    roof.lineBetween(-108, -50, 108, -50);
+    // Continuous left and right roof planes meet cleanly at the ridge.
     roof.fillStyle(roofColor, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(-98, -52),
-      new Phaser.Geom.Point(-2, -135),
-      new Phaser.Geom.Point(-2, -52),
-    ], true);
+    roof.fillTriangle(-100, -53, -2, -135, -2, -53);
     roof.fillStyle(roofLight, 1);
-    roof.fillPoints([
-      new Phaser.Geom.Point(2, -135),
-      new Phaser.Geom.Point(98, -52),
-      new Phaser.Geom.Point(2, -52),
-    ], true);
-    roof.lineStyle(8, 0x49372c, 1);
-    roof.beginPath();
-    roof.moveTo(-108, -50);
-    roof.lineTo(108, -50);
-    roof.strokePath();
+    roof.fillTriangle(2, -135, 100, -53, 2, -53);
+    // Eaves sit directly against the top of the timber walls.
+    roof.fillStyle(roofDark, 1);
+    roof.fillRect(-108, -55, 216, 9);
     house.add(roof);
     house.setDepth(y + 80);
 
