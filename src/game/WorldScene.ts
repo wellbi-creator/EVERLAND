@@ -89,56 +89,39 @@ export class WorldScene extends Phaser.Scene {
     g.fillStyle(0xb4e0c8, 0.55).fillEllipse(2300, 525, 150, 18);
     g.fillStyle(0x3c777b, 0.55).fillEllipse(2370, 485, 70, 13);
 
-    // The village square is kept clear of the old full-width road stripes.
-
-    // Village square.
-    g.fillStyle(0xbda477, 1).fillRoundedRect(470, 560, 720, 470, 28);
-    g.lineStyle(7, 0x806947, 0.65).strokeRoundedRect(470, 560, 720, 470, 28);
-    for (let i = 0; i < 38; i++) {
-      const x = 490 + (i * 83) % 670;
-      const y = 580 + (i * 47) % 420;
-      g.fillStyle(i % 2 ? 0x9d895f : 0xd1bb8d, 0.5).fillRect(x, y, 17, 7);
+    // Large, enclosed starter lobby: one broad landscaped territory.
+    g.fillStyle(0x806947, 0.32).fillRoundedRect(330, 390, 1220, 1120, 72);
+    g.fillStyle(0xc9b184, 1).fillRoundedRect(350, 410, 1180, 1080, 64);
+    g.lineStyle(12, 0x806947, 0.8).strokeRoundedRect(350, 410, 1180, 1080, 64);
+    g.lineStyle(4, 0xe7d2a4, 0.85).strokeRoundedRect(370, 430, 1140, 1040, 52);
+    // Warm stone paving with a subtle tile pattern.
+    for (let y = 450; y < 1450; y += 42) {
+      for (let x = 390; x < 1490; x += 42) {
+        const seed = (x * 13 + y * 7) % 5;
+        g.fillStyle(seed === 0 ? 0xb39b70 : seed === 1 ? 0xd7c297 : 0xc8b184, 0.42);
+        g.fillRoundedRect(x, y, 36, 34, 5);
+      }
     }
-
-    this.createHouse(620, 670, 0x9d543e, 'Домик у площади');
-    this.createHouse(1010, 650, 0x5e7180, 'Дом старосты');
-    this.createHouse(840, 890, 0x9a7848, 'Мастерская');
-
-    // Well in the village square.
-    const well = this.add.container(820, 720);
-    well.add([
-      this.add.ellipse(0, 18, 100, 26, 0x68553b, 0.35),
-      this.add.ellipse(0, 0, 68, 34, 0x8c8a77).setStrokeStyle(5, 0x514f46),
-      this.add.ellipse(0, -4, 45, 20, 0x315c63),
-      this.add.rectangle(-34, -42, 8, 66, 0x67452e),
-      this.add.rectangle(34, -42, 8, 66, 0x67452e),
-      this.add.rectangle(0, -75, 78, 9, 0x67452e),
-      this.add.triangle(0, -81, -48, 20, 48, 20, 0x9c5c3c),
-    ]);
-    well.setDepth(760);
-
-    // Flower beds, lanterns and signposts.
-    for (let i = 0; i < 26; i++) {
-      const x = 360 + (i * 137) % 1050;
-      const y = 470 + (i * 91) % 650;
-      if (x > 500 && x < 1170 && y > 550 && y < 1030) continue;
-      this.createFlower(x, y, i % 3);
-    }
-    this.createLantern(480, 1050);
-    this.createLantern(1190, 900);
-    this.createSign(1320, 890);
-    this.createVillageLife();
+    this.createLobbyGardens();
+    this.createLobbyFountain(940, 950);
+    this.createShopStall(590, 950, 'МАГАЗИН');
+    this.createShopStall(1290, 950, 'ЛАВКА');
+    this.createLantern(420, 600);
+    this.createLantern(1460, 600);
+    this.createLantern(420, 1300);
+    this.createLantern(1460, 1300);
+    this.createSign(1580, 950);
 
     // Forest framing the village.
     for (let i = 0; i < 125; i++) {
       const x = (i * 193 + 70) % this.worldWidth;
       const y = (i * 127 + 90) % this.worldHeight;
-      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 830, 800) < 590;
+      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 940, 950) < 790;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 330;
       if (!inStarterSafeZone && !nearPond && Phaser.Math.Distance.Between(x, y, 650, 1150) > 180) this.createSceneryTree(x, y, i % 4);
     }
 
-    this.add.text(830, 485, 'ТИХАЯ ДЕРЕВНЯ', {
+    this.add.text(940, 365, 'ЛОББИ EVERLAND', {
       fontFamily: 'monospace', fontSize: '30px', color: '#fff2cf',
       stroke: '#405638', strokeThickness: 7, shadow: { offsetX: 2, offsetY: 4, color: '#263b2b', blur: 0, fill: true },
     }).setOrigin(0.5).setDepth(1200);
@@ -151,108 +134,76 @@ export class WorldScene extends Phaser.Scene {
   }
 
 
-  private createVillageLife() {
-    // Worn stone footpath leading from the square toward the forest.
-    for (let i = 0; i < 32; i++) {
-      const x = 1190 + i * 14 + Math.sin(i * 0.8) * 20;
-      const y = 880 + i * 5 + Math.sin(i * 0.53) * 32;
-      this.add.ellipse(x, y, 15 + (i % 3) * 3, 8, i % 2 ? 0xb9aa83 : 0x8e8061, 0.78)
-        .setRotation(Math.sin(i) * 0.3).setDepth(y + 1);
-    }
+  private createLobbyFountain(x: number, y: number) {
+    const fountain = this.add.container(x, y);
+    fountain.add([
+      this.add.ellipse(0, 42, 250, 62, 0x34472e, 0.28),
+      this.add.ellipse(0, 22, 218, 66, 0x897957).setStrokeStyle(10, 0x5f5039),
+      this.add.ellipse(0, 14, 190, 52, 0xc7d4c2).setStrokeStyle(5, 0xeee0bb),
+      this.add.ellipse(0, 10, 160, 39, 0x54aeb4).setStrokeStyle(4, 0x367f88),
+      this.add.ellipse(-28, 1, 58, 12, 0x9be0d5, 0.65),
+      this.add.rectangle(0, -18, 34, 48, 0xb6b8a4).setStrokeStyle(4, 0x747967),
+      this.add.ellipse(0, -43, 82, 24, 0x9da995).setStrokeStyle(5, 0x697565),
+      this.add.ellipse(0, -47, 62, 15, 0x4caeb6),
+      this.add.rectangle(-5, -77, 10, 34, 0x9ca995),
+      this.add.triangle(0, -91, -15, 20, 15, 20, 0x68cbd0),
+      this.add.circle(0, -111, 8, 0xa2edf0),
+    ]);
+    fountain.setDepth(y + 50);
+    const water = fountain.list[4] as Phaser.GameObjects.Ellipse;
+    this.tweens.add({ targets: water, scaleX: 0.88, alpha: 0.55, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    const jet = fountain.list[10] as Phaser.GameObjects.Triangle;
+    this.tweens.add({ targets: jet, scaleY: 0.78, duration: 500, yoyo: true, repeat: -1 });
+  }
 
-    // Market stall with produce and a striped cloth canopy.
-    const stall = this.add.container(1120, 880);
+  private createShopStall(x: number, y: number, label: string) {
+    const stall = this.add.container(x, y);
     stall.add([
-      this.add.ellipse(0, 38, 150, 28, 0x263b29, 0.28),
-      this.add.rectangle(-48, 4, 8, 70, 0x765034),
-      this.add.rectangle(48, 4, 8, 70, 0x765034),
-      this.add.rectangle(0, -30, 116, 10, 0x765034),
-      this.add.rectangle(0, -45, 126, 28, 0xb35f45).setStrokeStyle(3, 0x6a4432),
-      this.add.rectangle(-31, -45, 28, 28, 0xd8b16b),
-      this.add.rectangle(0, -45, 28, 28, 0xe7d2a0),
-      this.add.rectangle(31, -45, 28, 28, 0xb35f45),
-      this.add.rectangle(0, 19, 110, 9, 0x8a603c),
-      this.add.rectangle(-27, 8, 24, 17, 0x6c8c4d),
-      this.add.rectangle(5, 8, 24, 17, 0xc18a4d),
-      this.add.rectangle(35, 8, 19, 17, 0x9c5941),
+      this.add.ellipse(0, 68, 210, 34, 0x34472e, 0.28),
+      this.add.rectangle(0, 24, 172, 82, 0x8b603d).setStrokeStyle(5, 0x5b402d),
+      this.add.rectangle(0, -34, 196, 20, 0x67472f),
+      this.add.rectangle(-82, -4, 12, 112, 0x67472f),
+      this.add.rectangle(82, -4, 12, 112, 0x67472f),
+      this.add.rectangle(0, -59, 204, 48, 0xb65f46).setStrokeStyle(4, 0x70432f),
+      this.add.rectangle(-68, -59, 40, 48, 0xe0bd78),
+      this.add.rectangle(0, -59, 40, 48, 0xf0d9a4),
+      this.add.rectangle(68, -59, 40, 48, 0xe0bd78),
+      this.add.rectangle(0, 7, 150, 12, 0xd1a66b),
+      this.add.rectangle(-45, -4, 28, 20, 0x6b8b4e),
+      this.add.rectangle(0, -4, 28, 20, 0xc18a4d),
+      this.add.rectangle(45, -4, 28, 20, 0x9d5940),
     ]);
-    stall.setDepth(915);
+    stall.setDepth(y + 35);
+    this.add.text(x, y - 100, label, {
+      fontFamily: 'monospace', fontSize: '17px', color: '#fff2cf',
+      stroke: '#493b2c', strokeThickness: 5,
+    }).setOrigin(0.5).setDepth(y + 80);
+  }
 
-    // Vegetable patch and tools beside the workshop.
-    const garden = this.add.container(530, 920);
-    garden.add([
-      this.add.ellipse(0, 23, 174, 28, 0x263b29, 0.25),
-      this.add.rectangle(0, 0, 150, 42, 0x765034).setStrokeStyle(4, 0x503b2b),
-      this.add.rectangle(0, -3, 136, 30, 0x59462f),
-    ]);
-    for (let i = 0; i < 7; i++) {
-      garden.add(this.add.rectangle(-53 + i * 17, -6, 8, 23, 0x477441));
-      garden.add(this.add.circle(-53 + i * 17, -16, 5, i % 2 ? 0xd7b85f : 0x9bba65));
-    }
-    garden.setDepth(940);
-
-    // Campfire with gently animated flames.
-    const fire = this.add.container(760, 1000);
-    fire.add([
-      this.add.ellipse(0, 18, 88, 24, 0x263b29, 0.3),
-      this.add.ellipse(0, 7, 62, 24, 0x74634a).setStrokeStyle(4, 0x4c4638),
-      this.add.rectangle(0, 0, 48, 8, 0x765034).setRotation(0.35),
-      this.add.rectangle(0, 0, 48, 8, 0x8b5a35).setRotation(-0.35),
-    ]);
-    const flame = this.add.triangle(0, -16, -12, 22, 12, 22, 0, 0xf0a34d);
-    const core = this.add.triangle(0, -10, -6, 14, 6, 14, 0, 0xffdf83);
-    fire.add([flame, core]);
-    fire.setDepth(1030);
-    this.tweens.add({ targets: [flame, core], scaleX: 0.82, scaleY: 1.13, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.tweens.add({ targets: flame, angle: { from: -5, to: 5 }, duration: 560, yoyo: true, repeat: -1 });
-
-    // Bench, barrels and a small woodpile add lived-in details.
-    const bench = this.add.container(1030, 1010);
-    bench.add([
-      this.add.ellipse(0, 18, 92, 18, 0x263b29, 0.25),
-      this.add.rectangle(0, -2, 82, 12, 0x9a7048).setStrokeStyle(2, 0x60452f),
-      this.add.rectangle(-29, 11, 7, 26, 0x67472f),
-      this.add.rectangle(29, 11, 7, 26, 0x67472f),
-      this.add.rectangle(0, -18, 82, 8, 0x765034),
-    ]);
-    bench.setDepth(1030);
-    for (let i = 0; i < 3; i++) {
-      const barrel = this.add.container(1170 + i * 28, 1010 + (i % 2) * 7);
-      barrel.add([
-        this.add.ellipse(0, 14, 26, 9, 0x263b29, 0.22),
-        this.add.rectangle(0, 0, 22, 31, 0x94613a).setStrokeStyle(2, 0x543a2a),
-        this.add.rectangle(0, -10, 25, 4, 0x59442f),
-        this.add.rectangle(0, 10, 25, 4, 0x59442f),
-      ]);
-      barrel.setDepth(1020 + i);
-    }
-
-    // Three villagers with subtle idle movement; tapping them gives a greeting.
-    const villagers: Array<[number, number, number, string]> = [
-      [570, 780, 0xc46f4c, 'Торговец'],
-      [1090, 770, 0x668d9a, 'Житель'],
-      [900, 1010, 0x8d79a8, 'Путник'],
+  private createLobbyGardens() {
+    const plots: Array<[number, number, number, number]> = [
+      [700, 570, 250, 150], [940, 570, 250, 150],
+      [700, 1190, 250, 150], [940, 1190, 250, 150],
+      [470, 790, 150, 250], [470, 1050, 150, 250],
+      [1260, 790, 150, 250], [1260, 1050, 150, 250],
     ];
-    for (const [x, y, tunic, role] of villagers) {
-      const npc = this.add.container(x, y);
-      npc.add([
-        this.add.ellipse(0, 22, 34, 10, 0x263b29, 0.3),
-        this.add.rectangle(-6, 12, 8, 17, 0x3e4938),
-        this.add.rectangle(6, 12, 8, 17, 0x3e4938),
-        this.add.rectangle(0, -1, 24, 25, tunic).setStrokeStyle(2, 0x493b2c),
-        this.add.rectangle(0, -21, 19, 18, 0xe0ad7d).setStrokeStyle(2, 0x75513b),
-        this.add.rectangle(0, -32, 23, 7, 0x59402e),
-        this.add.rectangle(-3, -21, 2, 3, 0x30251e),
-        this.add.rectangle(4, -21, 2, 3, 0x30251e),
+    for (const [x, y, w, h] of plots) {
+      const plot = this.add.container(x, y);
+      plot.add([
+        this.add.rectangle(0, 0, w + 18, h + 18, 0x8a603e).setStrokeStyle(5, 0x5e432e),
+        this.add.rectangle(0, 0, w, h, 0x765034),
       ]);
-      npc.setDepth(y + 25);
-      this.tweens.add({ targets: npc, y: y - 2, duration: 1400 + (x % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-      npc.setInteractive(new Phaser.Geom.Rectangle(-20, -44, 40, 70), Phaser.Geom.Rectangle.Contains);
-      npc.on('pointerdown', () => this.showHint(role + ': Добро пожаловать в Тихую деревню'));
-      this.add.text(x, y - 54, role, {
-        fontFamily: 'monospace', fontSize: '10px', color: '#f5e9c9',
-        stroke: '#3e3328', strokeThickness: 3,
-      }).setOrigin(0.5).setDepth(y + 30).setAlpha(0.82);
+      const rows = Math.max(3, Math.floor(h / 34));
+      const cols = Math.max(4, Math.floor(w / 32));
+      for (let row = 0; row < rows; row++) {
+        for (let col = 0; col < cols; col++) {
+          const px = -w / 2 + 18 + col * ((w - 36) / (cols - 1));
+          const py = -h / 2 + 18 + row * ((h - 36) / (rows - 1));
+          plot.add(this.add.ellipse(px, py, 17, 12, 0x477441));
+          plot.add(this.add.circle(px - 3, py - 5, 4, (row + col) % 2 ? 0xd7b85f : 0x9fbd68));
+        }
+      }
+      plot.setDepth(y + h / 2 + 10);
     }
   }
 
@@ -376,7 +327,7 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 72; i++) {
       const x = 100 + (i * 211) % (this.worldWidth - 200);
       const y = 100 + (i * 149) % (this.worldHeight - 200);
-      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 830, 800) < 590;
+      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 940, 950) < 790;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 320;
       if (inStarterSafeZone || nearPond) continue;
       const kind = i % 4 === 0 ? 'stone' : 'wood';
@@ -442,7 +393,7 @@ export class WorldScene extends Phaser.Scene {
     this.anims.create({ key: 'hero-idle', frames: [{ key: 'hero-idle' }], frameRate: 1, repeat: -1 });
     this.anims.create({ key: 'hero-walk', frames: [{ key: 'hero-walk-0' }, { key: 'hero-walk-1' }, { key: 'hero-walk-2' }, { key: 'hero-walk-1' }], frameRate: 9, repeat: -1 });
     this.anims.create({ key: 'hero-chop', frames: [{ key: 'hero-chop-0' }, { key: 'hero-chop-1' }, { key: 'hero-chop-2' }, { key: 'hero-chop-1' }], frameRate: 8, repeat: 0 });
-    this.playerSprite = this.add.sprite(700, 1110, 'hero-idle').setOrigin(0.5, 0.86).setScale(2).setDepth(1140);
+    this.playerSprite = this.add.sprite(940, 1085, 'hero-idle').setOrigin(0.5, 0.86).setScale(2).setDepth(1140);
     this.playerSprite.play('hero-idle');
     this.playerSprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, (animation: Phaser.Animations.Animation) => {
       if (animation.key === 'hero-chop') {
