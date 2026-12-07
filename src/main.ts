@@ -250,7 +250,7 @@ if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => {
     activeUser = session?.user ?? null;
     if (!activeUser) activeProfile = null;
-    if (!panel.classList.contains('hidden') && title.textContent.includes('Профиль')) {
+    if (!panel.classList.contains('hidden') && (title.textContent ?? '').includes('Профиль')) {
       queueMicrotask(() => void renderAccount());
     }
   });
