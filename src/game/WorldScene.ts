@@ -24,7 +24,7 @@ export class WorldScene extends Phaser.Scene {
     this.drawWorld();
     this.createResources();
     this.createPlayer();
-    this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
+    this.cameras.main.startFollow(this.playerSprite, true, 0.1, 0.1);
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,E') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.on('keydown-E', () => this.gatherNearby());
@@ -32,7 +32,7 @@ export class WorldScene extends Phaser.Scene {
       this.joystick = (event as CustomEvent).detail;
     }) as EventListener);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.wasTouch) this.tryGatherAt(pointer.worldX, pointer.worldY);
+      this.tryGatherAt(pointer.worldX, pointer.worldY);
     });
   }
 
@@ -320,17 +320,26 @@ export class WorldScene extends Phaser.Scene {
 
   gatherNearby() {
     const target = this.nodes
-      .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 115)
+      .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 125)
       .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, b.x, b.y))[0];
     if (!target) {
-      document.querySelector('#hint')!.textContent = 'Подойди ближе к дереву или камню';
+      document.querySelector('#hint')!.textContent = 'Подойди ближе и нажми на дерево или камень';
+      return;
+    }
+    this.gatherTarget(target);
+  }
+
+  private gatherTarget(target: ResourceNode) {
+    if (this.isChopping || target.amount <= 0) return;
+    if (Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, target.x, target.y) > 155) {
+      document.querySelector('#hint')!.textContent = 'Подойди ближе, чтобы взаимодействовать';
       return;
     }
     this.isChopping = true;
     this.playerSprite.play('hero-chop', true);
     this.playerSprite.setFlipX(target.x < this.playerSprite.x);
     target.sprite.setAngle(0);
-    this.tweens.add({ targets: target.sprite, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => target.sprite?.setAngle(0) });
+    this.tweens.add({ targets: target.sprite, angle: { from: -3, to: 3 }, duration: 85, yoyo: true, repeat: 3, onComplete: () => target.sprite?.setAngle(0) });
     target.amount--;
     if (target.kind === 'wood') this.wood++;
     else this.stone++;
@@ -340,12 +349,15 @@ export class WorldScene extends Phaser.Scene {
     } else {
       target.sprite.setAlpha(0.72);
     }
-    document.querySelector('#hint')!.textContent = target.kind === 'wood' ? '✦ +1 дерево — отлично!' : '✦ +1 камень — добыча!';
+    document.querySelector('#hint')!.textContent = target.kind === 'wood' ? '🪓 Персонаж рубит дерево · +1 дерево' : '⛏ Персонаж добывает камень · +1 камень';
     window.dispatchEvent(new Event('everland:resources'));
   }
 
   private tryGatherAt(x: number, y: number) {
-    const nearby = this.nodes.find((node) => node.amount > 0 && Phaser.Math.Distance.Between(x, y, node.x, node.y) < 75);
-    if (nearby && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, nearby.x, nearby.y) < 140) this.gatherNearby();
+    const target = this.nodes
+      .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(x, y, node.x, node.y) < 90)
+      .sort((a, b) => Phaser.Math.Distance.Between(x, y, a.x, a.y) - Phaser.Math.Distance.Between(x, y, b.x, b.y))[0];
+    if (!target) return;
+    this.gatherTarget(target);
   }
 }
