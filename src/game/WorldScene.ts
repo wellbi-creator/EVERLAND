@@ -89,22 +89,7 @@ export class WorldScene extends Phaser.Scene {
     g.fillStyle(0xb4e0c8, 0.55).fillEllipse(2300, 525, 150, 18);
     g.fillStyle(0x3c777b, 0.55).fillEllipse(2370, 485, 70, 13);
 
-    // Winding village road.
-    g.lineStyle(104, 0x8a754f, 1);
-    g.beginPath();
-    g.moveTo(0, 1110); g.lineTo(420, 1080); g.lineTo(760, 960); g.lineTo(1080, 1010);
-    g.lineTo(1420, 870); g.lineTo(1760, 900); g.lineTo(2100, 1080); g.lineTo(2600, 1030); g.lineTo(3000, 880);
-    g.strokePath();
-    g.lineStyle(88, 0xc3a777, 1);
-    g.beginPath();
-    g.moveTo(0, 1110); g.lineTo(420, 1080); g.lineTo(760, 960); g.lineTo(1080, 1010);
-    g.lineTo(1420, 870); g.lineTo(1760, 900); g.lineTo(2100, 1080); g.lineTo(2600, 1030); g.lineTo(3000, 880);
-    g.strokePath();
-    g.lineStyle(3, 0xe0c995, 0.55);
-    g.beginPath();
-    g.moveTo(0, 1110); g.lineTo(420, 1080); g.lineTo(760, 960); g.lineTo(1080, 1010);
-    g.lineTo(1420, 870); g.lineTo(1760, 900); g.lineTo(2100, 1080); g.lineTo(2600, 1030); g.lineTo(3000, 880);
-    g.strokePath();
+    // The village square is kept clear of the old full-width road stripes.
 
     // Village square.
     g.fillStyle(0xbda477, 1).fillRoundedRect(470, 560, 720, 470, 28);
@@ -147,9 +132,9 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 125; i++) {
       const x = (i * 193 + 70) % this.worldWidth;
       const y = (i * 127 + 90) % this.worldHeight;
-      const nearVillage = x > 380 && x < 1300 && y > 450 && y < 1150;
+      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 830, 800) < 590;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 330;
-      if (!nearVillage && !nearPond && Phaser.Math.Distance.Between(x, y, 650, 1150) > 180) this.createSceneryTree(x, y, i % 4);
+      if (!inStarterSafeZone && !nearPond && Phaser.Math.Distance.Between(x, y, 650, 1150) > 180) this.createSceneryTree(x, y, i % 4);
     }
 
     this.add.text(830, 485, 'ТИХАЯ ДЕРЕВНЯ', {
@@ -181,10 +166,10 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(0, -47, 150, 8, 0xead8ae),
       // Roof with layered eaves, shingles and a chimney.
       this.add.rectangle(53, -102, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
-      this.add.triangle(0, -70, -111, 58, 111, 58, roofDark).setStrokeStyle(7, 0x49372c),
-      this.add.triangle(-5, -76, -98, 53, 5, 53, roofColor),
-      this.add.triangle(5, -76, 5, 53, 98, 53, roofLight),
-      this.add.rectangle(0, -17, 220, 10, roofDark).setStrokeStyle(2, 0x49372c),
+      this.add.polygon(0, -78, [0, -66, -116, 35, 116, 35], roofDark).setStrokeStyle(7, 0x49372c),
+      this.add.polygon(-28, -81, [0, -52, -78, 20, 0, 20], roofColor),
+      this.add.polygon(28, -81, [0, -52, 0, 20, 78, 20], roofLight),
+      this.add.rectangle(0, -43, 232, 9, roofDark).setStrokeStyle(2, 0x49372c),
       // Timber frame and front door.
       this.add.rectangle(-4, 5, 38, 65, 0x65432e).setStrokeStyle(4, 0x493326),
       this.add.rectangle(-4, -26, 48, 8, 0x795337),
@@ -208,17 +193,6 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(-38, 40, 10, 8, 0x8b9b55),
       this.add.rectangle(-38, 34, 8, 6, 0xd9a45b),
     ]);
-    // A few visible roof-board lines give the roof a hand-built look.
-    const roofLines = this.add.graphics();
-    roofLines.lineStyle(3, roofDark, 0.75);
-    for (let row = 0; row < 4; row++) {
-      const yy = -91 + row * 17;
-      roofLines.beginPath();
-      roofLines.moveTo(-78 + row * 7, yy);
-      roofLines.lineTo(78 - row * 7, yy);
-      roofLines.strokePath();
-    }
-    house.add(roofLines);
     house.setDepth(y + 80);
 
     // Solid footprint: the character can walk around the house, never through it.
@@ -245,6 +219,8 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(12, -55, 8, 7, 0x80ae5b),
     ]);
     tree.setScale(scale).setDepth(y + 30);
+    tree.setSize(82 * scale, 94 * scale);
+    this.nodes.push({ sprite: tree, kind: 'wood', x, y, amount: 3 });
   }
 
   private createFlower(x: number, y: number, type: number) {
@@ -286,9 +262,9 @@ export class WorldScene extends Phaser.Scene {
     for (let i = 0; i < 72; i++) {
       const x = 100 + (i * 211) % (this.worldWidth - 200);
       const y = 100 + (i * 149) % (this.worldHeight - 200);
-      const nearVillage = x > 390 && x < 1300 && y > 470 && y < 1130;
+      const inStarterSafeZone = Phaser.Math.Distance.Between(x, y, 830, 800) < 590;
       const nearPond = Phaser.Math.Distance.Between(x, y, 2240, 500) < 320;
-      if (nearVillage || nearPond) continue;
+      if (inStarterSafeZone || nearPond) continue;
       const kind = i % 4 === 0 ? 'stone' : 'wood';
       const node = this.add.container(x, y);
       if (kind === 'wood') {
