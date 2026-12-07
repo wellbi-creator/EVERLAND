@@ -59,3 +59,8 @@
 /* Invisible drag-to-move controls are handled directly by the game canvas. */
 .touch-controls,.joy-base,.joy-knob,.touch-action{display:none!important}
 .hint{bottom:18px}
+
+/* Resource feedback appears only briefly after an action. */
+.hint{opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .22s ease,transform .22s ease,visibility .22s;pointer-events:none}
+.hint.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:850px){.hint{transform:translateY(10px)}.hint.visible{transform:translateY(0)}}
