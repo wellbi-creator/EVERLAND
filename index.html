@@ -13,23 +13,19 @@
       <header class="topbar">
         <div class="brand"><span class="brand-mark">E</span><div><strong>EVERLAND</strong><small>A WORLD WITHOUT LIMITS</small></div></div>
         <div class="resource-strip"><span>🪵 <b id="wood-count">0</b></span><span>🪨 <b id="stone-count">0</b></span></div>
-        <button class="icon-button" id="menu-button" aria-label="Открыть меню">☰</button>
+        <div class="top-actions"><button class="icon-button" data-panel="inventory" aria-label="Инвентарь">🎒</button><button class="icon-button" data-panel="craft" aria-label="Крафт">⚒</button><button class="icon-button" data-panel="profile" aria-label="Профиль">👤</button><button class="icon-button" data-panel="settings" aria-label="Настройки">⚙</button></div>
       </header>
       <div class="location-pill">🌿 <span id="location-name">Зелёные земли</span></div>
       <main id="game-root"></main>
       <div class="hint" id="hint">Подойди к дереву или камню и нажми E</div>
-      <nav class="bottom-bar">
-        <button data-panel="inventory"><span>🎒</span>Инвентарь</button>
-        <button data-panel="gather"><span>🪓</span>Собирать</button>
-        <button data-panel="craft"><span>⚒️</span>Крафт</button>
-      </nav>
+      
       <section class="panel hidden" id="panel" aria-live="polite">
         <div class="panel-head"><h2 id="panel-title">Инвентарь</h2><button id="close-panel" aria-label="Закрыть">×</button></div>
         <div id="panel-content"></div>
       </section>
       <div class="touch-controls" id="touch-controls" aria-label="Управление персонажем">
         <div class="joy-base"><div class="joy-knob" id="joy-knob"></div></div>
-        <button class="touch-action" id="touch-action">E</button>
+        <button class="touch-action" id="touch-action" aria-label="Действие">🪓</button>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
