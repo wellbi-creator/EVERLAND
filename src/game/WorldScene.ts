@@ -10,6 +10,8 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nodes: ResourceNode[] = [];
   private joystick = { x: 0, y: 0 };
+  private touchOrigin: { x: number; y: number; worldX: number; worldY: number } | null = null;
+  private touchMoved = false;
   private moveTime = 0;
   private facing = 1;
   wood = 0;
@@ -28,11 +30,30 @@ export class WorldScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.keys = this.input.keyboard!.addKeys('W,A,S,D,E') as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.on('keydown-E', () => this.gatherNearby());
-    window.addEventListener('everland:joystick', ((event: Event) => {
-      this.joystick = (event as CustomEvent).detail;
-    }) as EventListener);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      this.tryGatherAt(pointer.worldX, pointer.worldY);
+      this.touchOrigin = { x: pointer.x, y: pointer.y, worldX: pointer.worldX, worldY: pointer.worldY };
+      this.touchMoved = false;
+      this.joystick = { x: 0, y: 0 };
+    });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || !this.touchOrigin) return;
+      const dx = pointer.x - this.touchOrigin.x;
+      const dy = pointer.y - this.touchOrigin.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance > 12) this.touchMoved = true;
+      if (this.touchMoved) {
+        const magnitude = Math.min(1, distance / 58);
+        this.joystick = { x: distance ? (dx / distance) * magnitude : 0, y: distance ? (dy / distance) * magnitude : 0 };
+      }
+    });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (this.touchOrigin && !this.touchMoved) this.tryGatherAt(pointer.worldX, pointer.worldY);
+      this.touchOrigin = null;
+      this.joystick = { x: 0, y: 0 };
+    });
+    this.input.on('pointerupoutside', () => {
+      this.touchOrigin = null;
+      this.joystick = { x: 0, y: 0 };
     });
   }
 
