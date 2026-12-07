@@ -64,3 +64,38 @@
 .hint{opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .22s ease,transform .22s ease,visibility .22s;pointer-events:none}
 .hint.visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
 @media(max-width:850px){.hint{transform:translateY(10px)}.hint.visible{transform:translateY(0)}}
+
+
+/* All game panels open as centered modal windows */
+.panel{
+  position:fixed;
+  z-index:20;
+  left:50%;
+  right:auto;
+  top:50%;
+  bottom:auto;
+  transform:translate(-50%,-50%);
+  width:min(560px,calc(100vw - 32px));
+  max-width:calc(100vw - 32px);
+  max-height:min(82dvh,720px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:22px;
+  background:linear-gradient(155deg,#20382bfa,#111f19fc);
+  border:1px solid #879568;
+  border-radius:20px;
+  box-shadow:0 24px 70px #000b,0 0 0 100vmax #07110dcc;
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.panel.hidden{display:none}
+.panel-head{position:sticky;top:-22px;z-index:2;margin:-22px -22px 0;padding:18px 22px 14px;background:linear-gradient(155deg,#20382b,#1a2e22);border-bottom:1px solid #ffffff20}
+#panel-content{padding-top:4px}
+@media(max-width:850px){
+  .panel{left:50%;right:auto;top:50%;bottom:auto;width:min(520px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:82dvh;padding:18px;transform:translate(-50%,-50%)}
+  .panel-head{top:-18px;margin:-18px -18px 0;padding:15px 18px 12px}
+}
+@media(max-height:520px){
+  .panel{top:50%;bottom:auto;max-height:84dvh;padding:14px}
+  .panel-head{top:-14px;margin:-14px -14px 0;padding:12px 14px 10px}
+}
