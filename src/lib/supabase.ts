@@ -1,8 +1,9 @@
 /// <reference types="vite/client" />
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+// Publishable keys are designed for browser use; RLS is the security boundary.
+const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://egyjkiskxkzrazpgfsnq.supabase.co';
+const supabasePublishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? 'sb_publishable_UblVU5EjU036h63qfp3jeQ_VC-zsnJc';
 
 export const supabase: SupabaseClient | null =
   supabaseUrl && supabasePublishableKey
