@@ -10,6 +10,8 @@ export class WorldScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nodes: ResourceNode[] = [];
   private houseColliders: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+  private solidRects: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+  private waterAreas: Array<{ x: number; y: number; radiusX: number; radiusY: number }> = [];
   private hintEvent?: Phaser.Time.TimerEvent;
   private joystick = { x: 0, y: 0 };
   private touchOrigin: { x: number; y: number; worldX: number; worldY: number } | null = null;
@@ -26,6 +28,8 @@ export class WorldScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.houseColliders = [];
+    this.solidRects = [];
+    this.waterAreas = [];
     this.drawWorld();
     this.createResources();
     this.createPlayer();
@@ -85,6 +89,7 @@ export class WorldScene extends Phaser.Scene {
     g.fillStyle(0x3f6744, 0.45).fillEllipse(2240, 520, 610, 350);
     g.fillStyle(0xd0bd7d, 1).fillEllipse(2240, 505, 560, 300);
     g.fillStyle(0x4c9eaa, 1).fillEllipse(2240, 493, 520, 270);
+    this.waterAreas.push({ x: 2240, y: 493, radiusX: 260, radiusY: 135 });
     g.fillStyle(0x70c0c0, 0.6).fillEllipse(2200, 450, 300, 65);
     g.fillStyle(0xb4e0c8, 0.55).fillEllipse(2300, 525, 150, 18);
     g.fillStyle(0x3c777b, 0.55).fillEllipse(2370, 485, 70, 13);
@@ -150,6 +155,7 @@ export class WorldScene extends Phaser.Scene {
       this.add.circle(0, -111, 8, 0xa2edf0),
     ]);
     fountain.setDepth(y + 50);
+    this.solidRects.push({ left: x - 105, right: x + 105, top: y - 25, bottom: y + 48 });
     const water = fountain.list[4] as Phaser.GameObjects.Ellipse;
     this.tweens.add({ targets: water, scaleX: 0.88, alpha: 0.55, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     const jet = fountain.list[10] as Phaser.GameObjects.Triangle;
@@ -174,6 +180,7 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(45, -4, 28, 20, 0x9d5940),
     ]);
     stall.setDepth(y + 35);
+    this.solidRects.push({ left: x - 102, right: x + 102, top: y - 82, bottom: y + 70 });
     this.add.text(x, y - 100, label, {
       fontFamily: 'monospace', fontSize: '17px', color: '#fff2cf',
       stroke: '#493b2c', strokeThickness: 5,
@@ -205,6 +212,7 @@ export class WorldScene extends Phaser.Scene {
         }
       }
       plot.setDepth(y + h / 2 + 10);
+      this.solidRects.push({ left: x - w / 2 - 9, right: x + w / 2 + 9, top: y - h / 2 - 9, bottom: y + h / 2 + 9 });
     }
   }
 
@@ -310,6 +318,7 @@ export class WorldScene extends Phaser.Scene {
       this.add.rectangle(0, -43, 26, 5, 0x61462e),
     ]);
     lamp.setDepth(y + 10);
+    this.solidRects.push({ left: x - 12, right: x + 12, top: y - 2, bottom: y + 17 });
     this.tweens.add({ targets: lamp.list[2], alpha: 0.65, duration: 1300, yoyo: true, repeat: -1 });
   }
 
@@ -322,6 +331,7 @@ export class WorldScene extends Phaser.Scene {
     ]);
     this.add.text(x, y - 30, 'ЛЕС →', { fontFamily: 'monospace', fontSize: '12px', color: '#fff0c8' }).setOrigin(0.5).setDepth(y + 5);
     sign.setDepth(y + 10);
+    this.solidRects.push({ left: x - 12, right: x + 12, top: y - 52, bottom: y + 18 });
   }
 
   private createResources() {
@@ -468,11 +478,27 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private isBlocked(x: number, y: number): boolean {
-    // The sprite's feet are the movement anchor, so slightly expand each building footprint.
-    return this.houseColliders.some((rect) =>
-      x + 13 > rect.left && x - 13 < rect.right &&
-      y + 5 > rect.top && y - 9 < rect.bottom
-    );
+    // Collision is checked at the character's feet, not at the center of the sprite.
+    const overlapsRect = (rect: { left: number; right: number; top: number; bottom: number }) =>
+      x + 11 > rect.left && x - 11 < rect.right &&
+      y + 4 > rect.top && y - 7 < rect.bottom;
+
+    if (this.houseColliders.some(overlapsRect) || this.solidRects.some(overlapsRect)) return true;
+
+    // Living trees and harvestable resource nodes have solid trunks/bases.
+    if (this.nodes.some((node) => node.amount > 0 &&
+      x + 17 > node.x - 19 && x - 17 < node.x + 19 &&
+      y + 5 > node.y - 5 && y - 7 < node.y + 35
+    )) return true;
+
+    // The lake is not walkable: use an ellipse matching its visible water surface.
+    if (this.waterAreas.some((area) => {
+      const nx = (x - area.x) / (area.radiusX + 10);
+      const ny = (y - area.y) / (area.radiusY + 10);
+      return nx * nx + ny * ny < 1;
+    })) return true;
+
+    return false;
   }
 
   private showHint(message: string, duration = 2200) {
