@@ -33,9 +33,10 @@ function escapeHtml(value: string): string {
 
 function openPanel(kind: string) {
   const views: Record<string, [string, string]> = {
-    inventory: ['Инвентарь', '<div class="inventory-grid"><div>🪵<b id="panel-wood">0</b><small>Дерево</small></div><div>🪨<b id="panel-stone">0</b><small>Камень</small></div></div><p class="muted">Собранные ресурсы хранятся здесь.</p>'],
+    inventory: ['Инвентарь', '<div class="inventory-grid"><div>🪵<b id="panel-wood">0</b><small>Дерево</small></div><div>🪨<b id="panel-stone">0</b><small>Камень</small></div><div>🪚<b id="panel-boards">0</b><small>Доски</small></div><div>🔥<b id="panel-campfires">0</b><small>Костры</small></div></div><p class="muted">Все собранные и созданные предметы находятся здесь.</p>'],
     gather: ['Сбор ресурсов', '<p>Подойди к дереву или камню. На компьютере нажми <b>E</b>, на телефоне — кнопку действия.</p>'],
-    craft: ['Мастерская', '<div class="recipe"><span>🪵 Деревянные доски</span><b>10 дерева</b><button disabled>Скоро</button></div><div class="recipe"><span>🔥 Костёр</span><b>8 дерева · 4 камня</b><button disabled>Скоро</button></div><p class="muted">Рецепты будут открываться по мере развития персонажа.</p>'],
+    craft: ['Мастерская', '<p class="muted">Создавай полезные предметы из собранных ресурсов.</p><div class="recipe"><span>🪚 4 деревянные доски<br><small>10 дерева</small></span><button class="craft-button" data-craft="boards">Создать</button></div><div class="recipe"><span>🔥 Костёр<br><small>8 дерева · 4 камня</small></span><button class="craft-button" data-craft="campfire">Создать</button></div><p id="craft-status" class="muted">Ресурсы списываются только после успешного создания.</p>'],
+    shop: ['Торговая площадь', '<div class="shop-feature"><div class="shop-feature-icon">⚒️</div><div><b>Мастерская EVERLAND</b><p class="muted">Здесь можно перерабатывать добытые материалы и готовить предметы для будущего строительства.</p></div></div><button class="panel-action primary-action" id="open-crafting">🪚 Открыть мастерскую</button><button class="panel-action" id="open-inventory">🎒 Мой инвентарь</button>'],
     menu: ['Путешествие', '<p><b>EVERLAND</b> — твой мир только начинается.</p><p class="muted">Исследуй земли, собирай ресурсы и создавай свой дом.</p><button class="panel-action" id="open-profile">👤 Открыть профиль</button><button class="panel-action" id="open-settings">⚙ Настройки мира</button>'],
     profile: ['Профиль игрока', '<p class="muted">Загружаем профиль путешественника…</p>'],
     settings: ['Настройки', '<div class="settings-group"><h3>ИГРА</h3><div class="settings-row"><span>Язык интерфейса</span><select id="setting-language"><option value="ru">Русский</option><option value="en">English</option></select></div><div class="settings-row"><span>Звуковые эффекты</span><input id="setting-sound" type="checkbox" checked></div><div class="settings-row"><span>Музыка</span><input id="setting-music" type="checkbox" checked></div></div><div class="settings-group"><h3>УПРАВЛЕНИЕ</h3><p class="muted">На телефоне — виртуальный джойстик и кнопка действия. На компьютере — WASD или стрелки, E для взаимодействия.</p></div><div class="settings-group"><h3>ЭКРАН</h3><p class="muted">Для комфортной игры используй горизонтальную ориентацию.</p></div>'],
@@ -47,6 +48,11 @@ function openPanel(kind: string) {
   panel.classList.remove('hidden');
   syncResources();
   if (kind === 'profile' || kind === 'account') void renderAccount();
+  if (kind === 'craft') bindCraftButtons();
+  if (kind === 'shop') {
+    document.querySelector('#open-crafting')?.addEventListener('click', () => openPanel('craft'));
+    document.querySelector('#open-inventory')?.addEventListener('click', () => openPanel('inventory'));
+  }
   if (kind === 'menu') {
     document.querySelector('#open-profile')?.addEventListener('click', () => openPanel('profile'));
     document.querySelector('#open-settings')?.addEventListener('click', () => openPanel('settings'));
@@ -73,8 +79,31 @@ function syncResources() {
   document.querySelector('#stone-count')!.textContent = String(stone);
   const pw = document.querySelector('#panel-wood');
   const ps = document.querySelector('#panel-stone');
+  const pb = document.querySelector('#panel-boards');
+  const pc = document.querySelector('#panel-campfires');
   if (pw) pw.textContent = String(wood);
   if (ps) ps.textContent = String(stone);
+  if (pb) pb.textContent = String(scene.boards);
+  if (pc) pc.textContent = String(scene.campfires);
+  document.querySelectorAll<HTMLButtonElement>('.craft-button').forEach((button) => {
+    const item = button.dataset.craft;
+    button.disabled = item === 'boards' ? wood < 10 : wood < 8 || stone < 4;
+  });
+}
+
+function bindCraftButtons() {
+  document.querySelectorAll<HTMLButtonElement>('.craft-button').forEach((button) => {
+    button.addEventListener('click', () => {
+      const scene = game.scene.getScene('WorldScene') as WorldScene | undefined;
+      const item = button.dataset.craft;
+      if (!scene || (item !== 'boards' && item !== 'campfire')) return;
+      if (!scene.craft(item)) {
+        const status = document.querySelector<HTMLElement>('#craft-status');
+        if (status) status.textContent = 'Недостаточно ресурсов для этого рецепта.';
+      }
+      syncResources();
+    });
+  });
 }
 
 function showAccountMessage(message: string, isError = false) {
@@ -240,6 +269,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((button) =>
 });
 document.querySelector('#close-panel')!.addEventListener('click', () => panel.classList.add('hidden'));
 window.addEventListener('everland:resources', syncResources);
+window.addEventListener('everland:open-panel', (event) => {
+  const kind = (event as CustomEvent<string>).detail;
+  if (kind === 'shop') openPanel('shop');
+});
 
 if (supabase) {
   supabase.auth.onAuthStateChange((_event, session) => {
