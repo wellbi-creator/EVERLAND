@@ -321,7 +321,7 @@ export class WorldScene extends Phaser.Scene {
   gatherNearby() {
     const target = this.nodes
       .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 115)
-      .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.player.x, this.player.y, b.x, b.y))[0];
+      .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, b.x, b.y))[0];
     if (!target) {
       document.querySelector('#hint')!.textContent = 'Подойди ближе к дереву или камню';
       return;
@@ -346,6 +346,6 @@ export class WorldScene extends Phaser.Scene {
 
   private tryGatherAt(x: number, y: number) {
     const nearby = this.nodes.find((node) => node.amount > 0 && Phaser.Math.Distance.Between(x, y, node.x, node.y) < 75);
-    if (nearby && Phaser.Math.Distance.Between(this.player.x, this.player.y, nearby.x, nearby.y) < 140) this.gatherNearby();
+    if (nearby && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, nearby.x, nearby.y) < 140) this.gatherNearby();
   }
 }
