@@ -254,32 +254,4 @@ if (supabase) {
   });
 }
 
-const joy = document.querySelector<HTMLElement>('.joy-base')!;
-const knob = document.querySelector<HTMLElement>('#joy-knob')!;
-let pointerId: number | null = null;
-function setJoystick(event: PointerEvent) {
-  const rect = joy.getBoundingClientRect();
-  const dx = event.clientX - (rect.left + rect.width / 2);
-  const dy = event.clientY - (rect.top + rect.height / 2);
-  const length = Math.max(1, Math.hypot(dx, dy));
-  const scale = Math.min(34, length) / length;
-  const x = dx * scale;
-  const y = dy * scale;
-  knob.style.transform = `translate(${x}px, ${y}px)`;
-  window.dispatchEvent(new CustomEvent('everland:joystick', { detail: { x: x / 34, y: y / 34 } }));
-}
-joy.addEventListener('pointerdown', (event) => {
-  pointerId = event.pointerId;
-  joy.setPointerCapture(pointerId);
-  setJoystick(event);
-});
-joy.addEventListener('pointermove', (event) => { if (event.pointerId === pointerId) setJoystick(event); });
-function releaseJoystick() {
-  pointerId = null;
-  knob.style.transform = 'translate(0, 0)';
-  window.dispatchEvent(new CustomEvent('everland:joystick', { detail: { x: 0, y: 0 } }));
-}
-joy.addEventListener('pointerup', releaseJoystick);
-joy.addEventListener('pointercancel', releaseJoystick);
-
 window.addEventListener('resize', () => game.scale.refresh());
