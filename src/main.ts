@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import type { User } from '@supabase/supabase-js';
+import { loadOrCreateProfile, supabase, type PlayerProfile } from './lib/supabase';
 import { WorldScene } from './game/WorldScene';
 import './style.css';
 
@@ -19,19 +21,33 @@ const game = new Phaser.Game({
 const panel = document.querySelector<HTMLElement>('#panel')!;
 const title = document.querySelector<HTMLElement>('#panel-title')!;
 const content = document.querySelector<HTMLElement>('#panel-content')!;
+let activeUser: User | null = null;
+let activeProfile: PlayerProfile | null = null;
+let accountMode: 'signin' | 'signup' = 'signin';
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char] ?? char);
+}
 
 function openPanel(kind: string) {
   const views: Record<string, [string, string]> = {
     inventory: ['Инвентарь', '<div class="inventory-grid"><div>🪵<b id="panel-wood">0</b><small>Дерево</small></div><div>🪨<b id="panel-stone">0</b><small>Камень</small></div></div><p class="muted">Собранные ресурсы хранятся здесь.</p>'],
     gather: ['Сбор ресурсов', '<p>Подойди к дереву или камню. На компьютере нажми <b>E</b>, на телефоне — кнопку действия.</p>'],
     craft: ['Мастерская', '<div class="recipe"><span>🪵 Деревянные доски</span><b>10 дерева</b><button disabled>Скоро</button></div><div class="recipe"><span>🔥 Костёр</span><b>8 дерева · 4 камня</b><button disabled>Скоро</button></div><p class="muted">Рецепты будут открываться по мере развития персонажа.</p>'],
-    menu: ['Путешествие', '<p><b>EVERLAND</b> — твой мир только начинается.</p><p class="muted">Сохранения, профиль и выбор серверов подключим следующим этапом.</p>'],
+    menu: ['Путешествие', '<p><b>EVERLAND</b> — твой мир только начинается.</p><button class="panel-action" id="open-account">👤 Аккаунт и профиль</button><p class="muted">Сохранения, миры и серверы подключим следующим этапом.</p>'],
+    account: ['Аккаунт', '<p class="muted">Подключаем аккаунт…</p>'],
   };
   const [heading, html] = views[kind] ?? views.menu;
   title.textContent = heading;
   content.innerHTML = html;
   panel.classList.remove('hidden');
   syncResources();
+  if (kind === 'account') void renderAccount();
+  if (kind === 'menu') {
+    document.querySelector('#open-account')?.addEventListener('click', () => openPanel('account'));
+  }
 }
 
 function syncResources() {
@@ -47,6 +63,158 @@ function syncResources() {
   if (ps) ps.textContent = String(stone);
 }
 
+function showAccountMessage(message: string, isError = false) {
+  const status = document.querySelector<HTMLElement>('#account-status');
+  if (status) {
+    status.textContent = message;
+    status.classList.toggle('error-text', isError);
+  }
+}
+
+async function renderAccount() {
+  if (!supabase) {
+    content.innerHTML = '<p class="error-text">Не найдены настройки Supabase. Добавь переменные окружения VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY.</p>';
+    return;
+  }
+
+  const { data: { session } } = await supabase.auth.getSession();
+  activeUser = session?.user ?? null;
+
+  if (activeUser) {
+    try {
+      activeProfile = await loadOrCreateProfile(activeUser);
+    } catch (error) {
+      content.innerHTML = '<p class="error-text">Не удалось загрузить профиль. Проверь подключение и политики доступа.</p>';
+      console.error(error);
+      return;
+    }
+    const profile = activeProfile;
+    content.innerHTML = `
+      <div class="account-card">
+        <div class="account-avatar">✦</div>
+        <div><strong>${escapeHtml(profile.username)}</strong><small>${escapeHtml(activeUser.email ?? '')}</small></div>
+        <span class="online-dot"></span>
+      </div>
+      <form id="profile-form" class="account-form">
+        <label for="profile-username">Игровой ник</label>
+        <input id="profile-username" name="username" minlength="3" maxlength="20" required value="${escapeHtml(profile.username)}" autocomplete="nickname" />
+        <label for="profile-bio">О себе</label>
+        <textarea id="profile-bio" name="bio" maxlength="240" rows="3" placeholder="Расскажи о своём путешественнике…">${escapeHtml(profile.bio)}</textarea>
+        <button class="panel-action primary-action" type="submit">Сохранить профиль</button>
+      </form>
+      <button class="panel-action logout-action" id="sign-out">Выйти из аккаунта</button>
+      <p class="muted account-note">Профиль сохранён в EVERLAND.</p>
+    `;
+    document.querySelector<HTMLFormElement>('#profile-form')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!supabase || !activeUser) return;
+      const form = event.currentTarget as HTMLFormElement;
+      const formData = new FormData(form);
+      const username = String(formData.get('username') ?? '').trim();
+      const bio = String(formData.get('bio') ?? '').trim();
+      if (username.length < 3 || username.length > 20) {
+        showAccountMessage('Ник должен содержать от 3 до 20 символов.', true);
+        return;
+      }
+      const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submit) { submit.disabled = true; submit.textContent = 'Сохраняем…'; }
+      const { error } = await supabase.from('profiles').update({ username, bio }).eq('id', activeUser.id);
+      if (error) {
+        showAccountMessage(error.code === '23505' ? 'Этот ник уже занят. Выбери другой.' : error.message, true);
+        if (submit) { submit.disabled = false; submit.textContent = 'Сохранить профиль'; }
+        return;
+      }
+      activeProfile = { ...activeProfile!, username, bio };
+      showAccountMessage('Профиль успешно сохранён.');
+      if (submit) { submit.disabled = false; submit.textContent = 'Сохранено ✓'; }
+    });
+    document.querySelector('#sign-out')?.addEventListener('click', async () => {
+      const { error } = await supabase!.auth.signOut();
+      if (error) showAccountMessage(error.message, true);
+      else {
+        activeUser = null;
+        activeProfile = null;
+        accountMode = 'signin';
+        void renderAccount();
+      }
+    });
+    content.insertAdjacentHTML('beforeend', '<div id="account-status" class="account-status" aria-live="polite"></div>');
+    return;
+  }
+
+  activeProfile = null;
+  const isSignup = accountMode === 'signup';
+  content.innerHTML = `
+    <div class="auth-intro"><div class="account-avatar">✦</div><h3>${isSignup ? 'Создай своего героя' : 'С возвращением'}</h3><p class="muted">${isSignup ? 'Зарегистрируйся, чтобы сохранить свой путь.' : 'Войди, чтобы продолжить путешествие.'}</p></div>
+    <form id="auth-form" class="account-form">
+      ${isSignup ? '<label for="auth-username">Игровой ник</label><input id="auth-username" name="username" minlength="3" maxlength="20" placeholder="Например, ForestFox" autocomplete="nickname" required />' : ''}
+      <label for="auth-email">Email</label>
+      <input id="auth-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required />
+      <label for="auth-password">Пароль</label>
+      <input id="auth-password" name="password" type="password" minlength="6" placeholder="Минимум 6 символов" autocomplete="${isSignup ? 'new-password' : 'current-password'}" required />
+      <button class="panel-action primary-action" type="submit">${isSignup ? 'Создать аккаунт' : 'Войти в игру'}</button>
+    </form>
+    <button class="text-action" id="switch-auth" type="button">${isSignup ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}</button>
+    <div id="account-status" class="account-status" aria-live="polite"></div>
+  `;
+
+  document.querySelector('#switch-auth')?.addEventListener('click', () => {
+    accountMode = accountMode === 'signin' ? 'signup' : 'signin';
+    void renderAccount();
+  });
+
+  document.querySelector<HTMLFormElement>('#auth-form')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const data = new FormData(form);
+    const email = String(data.get('email') ?? '').trim();
+    const password = String(data.get('password') ?? '');
+    const username = String(data.get('username') ?? '').trim();
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submit) { submit.disabled = true; submit.textContent = 'Подключаемся…'; }
+    if (accountMode === 'signup') {
+      if (username.length < 3 || username.length > 20) {
+        showAccountMessage('Ник должен содержать от 3 до 20 символов.', true);
+        if (submit) { submit.disabled = false; submit.textContent = 'Создать аккаунт'; }
+        return;
+      }
+      const { data: result, error } = await supabase!.auth.signUp({
+        email,
+        password,
+        options: { data: { username } },
+      });
+      if (error) {
+        showAccountMessage(error.message, true);
+      } else if (result.session) {
+        activeUser = result.user;
+        try {
+          activeProfile = await loadOrCreateProfile(result.user!);
+          await renderAccount();
+        } catch (profileError) {
+          showAccountMessage(profileError instanceof Error ? profileError.message : 'Не удалось создать профиль.', true);
+        }
+      } else {
+        showAccountMessage('Почти готово! Подтверди email по ссылке из письма, затем войди в игру.');
+      }
+    } else {
+      const { data: result, error } = await supabase!.auth.signInWithPassword({ email, password });
+      if (error) {
+        showAccountMessage(error.message, true);
+      } else if (result.user) {
+        activeUser = result.user;
+        try {
+          activeProfile = await loadOrCreateProfile(result.user);
+          await renderAccount();
+        } catch (profileError) {
+          showAccountMessage(profileError instanceof Error ? profileError.message : 'Не удалось загрузить профиль.', true);
+        }
+      }
+    }
+    const currentSubmit = document.querySelector<HTMLButtonElement>('#auth-form button[type="submit"]');
+    if (currentSubmit) { currentSubmit.disabled = false; currentSubmit.textContent = accountMode === 'signup' ? 'Создать аккаунт' : 'Войти в игру'; }
+  });
+}
+
 document.querySelectorAll<HTMLButtonElement>('[data-panel]').forEach((button) => {
   button.addEventListener('click', () => openPanel(button.dataset.panel ?? 'inventory'));
 });
@@ -58,6 +226,19 @@ document.querySelector('#touch-action')!.addEventListener('click', () => {
   syncResources();
 });
 window.addEventListener('everland:resources', syncResources);
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((_event, session) => {
+    activeUser = session?.user ?? null;
+    if (!activeUser) activeProfile = null;
+    if (!panel.classList.contains('hidden') && title.textContent === 'Аккаунт') {
+      queueMicrotask(() => void renderAccount());
+    }
+  });
+  void supabase.auth.getSession().then(({ data }) => {
+    activeUser = data.session?.user ?? null;
+  });
+}
 
 const joy = document.querySelector<HTMLElement>('.joy-base')!;
 const knob = document.querySelector<HTMLElement>('#joy-knob')!;
