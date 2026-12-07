@@ -127,6 +127,7 @@ export class WorldScene extends Phaser.Scene {
     this.createLantern(480, 1050);
     this.createLantern(1190, 900);
     this.createSign(1320, 890);
+    this.createVillageLife();
 
     // Forest framing the village.
     for (let i = 0; i < 125; i++) {
@@ -147,6 +148,112 @@ export class WorldScene extends Phaser.Scene {
     this.add.text(1750, 1260, 'ЛЕСНАЯ ТРОПА', {
       fontFamily: 'monospace', fontSize: '18px', color: '#f5e5bb', stroke: '#65543b', strokeThickness: 5,
     }).setOrigin(0.5).setDepth(100);
+  }
+
+
+  private createVillageLife() {
+    // Worn stone footpath leading from the square toward the forest.
+    for (let i = 0; i < 32; i++) {
+      const x = 1190 + i * 14 + Math.sin(i * 0.8) * 20;
+      const y = 880 + i * 5 + Math.sin(i * 0.53) * 32;
+      this.add.ellipse(x, y, 15 + (i % 3) * 3, 8, i % 2 ? 0xb9aa83 : 0x8e8061, 0.78)
+        .setRotation(Math.sin(i) * 0.3).setDepth(y + 1);
+    }
+
+    // Market stall with produce and a striped cloth canopy.
+    const stall = this.add.container(1120, 880);
+    stall.add([
+      this.add.ellipse(0, 38, 150, 28, 0x263b29, 0.28),
+      this.add.rectangle(-48, 4, 8, 70, 0x765034),
+      this.add.rectangle(48, 4, 8, 70, 0x765034),
+      this.add.rectangle(0, -30, 116, 10, 0x765034),
+      this.add.rectangle(0, -45, 126, 28, 0xb35f45).setStrokeStyle(3, 0x6a4432),
+      this.add.rectangle(-31, -45, 28, 28, 0xd8b16b),
+      this.add.rectangle(0, -45, 28, 28, 0xe7d2a0),
+      this.add.rectangle(31, -45, 28, 28, 0xb35f45),
+      this.add.rectangle(0, 19, 110, 9, 0x8a603c),
+      this.add.rectangle(-27, 8, 24, 17, 0x6c8c4d),
+      this.add.rectangle(5, 8, 24, 17, 0xc18a4d),
+      this.add.rectangle(35, 8, 19, 17, 0x9c5941),
+    ]);
+    stall.setDepth(915);
+
+    // Vegetable patch and tools beside the workshop.
+    const garden = this.add.container(530, 920);
+    garden.add([
+      this.add.ellipse(0, 23, 174, 28, 0x263b29, 0.25),
+      this.add.rectangle(0, 0, 150, 42, 0x765034).setStrokeStyle(4, 0x503b2b),
+      this.add.rectangle(0, -3, 136, 30, 0x59462f),
+    ]);
+    for (let i = 0; i < 7; i++) {
+      garden.add(this.add.rectangle(-53 + i * 17, -6, 8, 23, 0x477441));
+      garden.add(this.add.circle(-53 + i * 17, -16, 5, i % 2 ? 0xd7b85f : 0x9bba65));
+    }
+    garden.setDepth(940);
+
+    // Campfire with gently animated flames.
+    const fire = this.add.container(760, 1000);
+    fire.add([
+      this.add.ellipse(0, 18, 88, 24, 0x263b29, 0.3),
+      this.add.ellipse(0, 7, 62, 24, 0x74634a).setStrokeStyle(4, 0x4c4638),
+      this.add.rectangle(0, 0, 48, 8, 0x765034).setRotation(0.35),
+      this.add.rectangle(0, 0, 48, 8, 0x8b5a35).setRotation(-0.35),
+    ]);
+    const flame = this.add.triangle(0, -16, -12, 22, 12, 22, 0, 0xf0a34d);
+    const core = this.add.triangle(0, -10, -6, 14, 6, 14, 0, 0xffdf83);
+    fire.add([flame, core]);
+    fire.setDepth(1030);
+    this.tweens.add({ targets: [flame, core], scaleX: 0.82, scaleY: 1.13, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.tweens.add({ targets: flame, angle: { from: -5, to: 5 }, duration: 560, yoyo: true, repeat: -1 });
+
+    // Bench, barrels and a small woodpile add lived-in details.
+    const bench = this.add.container(1030, 1010);
+    bench.add([
+      this.add.ellipse(0, 18, 92, 18, 0x263b29, 0.25),
+      this.add.rectangle(0, -2, 82, 12, 0x9a7048).setStrokeStyle(2, 0x60452f),
+      this.add.rectangle(-29, 11, 7, 26, 0x67472f),
+      this.add.rectangle(29, 11, 7, 26, 0x67472f),
+      this.add.rectangle(0, -18, 82, 8, 0x765034),
+    ]);
+    bench.setDepth(1030);
+    for (let i = 0; i < 3; i++) {
+      const barrel = this.add.container(1170 + i * 28, 1010 + (i % 2) * 7);
+      barrel.add([
+        this.add.ellipse(0, 14, 26, 9, 0x263b29, 0.22),
+        this.add.rectangle(0, 0, 22, 31, 0x94613a).setStrokeStyle(2, 0x543a2a),
+        this.add.rectangle(0, -10, 25, 4, 0x59442f),
+        this.add.rectangle(0, 10, 25, 4, 0x59442f),
+      ]);
+      barrel.setDepth(1020 + i);
+    }
+
+    // Three villagers with subtle idle movement; tapping them gives a greeting.
+    const villagers: Array<[number, number, number, string]> = [
+      [570, 780, 0xc46f4c, 'Торговец'],
+      [1090, 770, 0x668d9a, 'Житель'],
+      [900, 1010, 0x8d79a8, 'Путник'],
+    ];
+    for (const [x, y, tunic, role] of villagers) {
+      const npc = this.add.container(x, y);
+      npc.add([
+        this.add.ellipse(0, 22, 34, 10, 0x263b29, 0.3),
+        this.add.rectangle(-6, 12, 8, 17, 0x3e4938),
+        this.add.rectangle(6, 12, 8, 17, 0x3e4938),
+        this.add.rectangle(0, -1, 24, 25, tunic).setStrokeStyle(2, 0x493b2c),
+        this.add.rectangle(0, -21, 19, 18, 0xe0ad7d).setStrokeStyle(2, 0x75513b),
+        this.add.rectangle(0, -32, 23, 7, 0x59402e),
+        this.add.rectangle(-3, -21, 2, 3, 0x30251e),
+        this.add.rectangle(4, -21, 2, 3, 0x30251e),
+      ]);
+      npc.setDepth(y + 25);
+      this.tweens.add({ targets: npc, y: y - 2, duration: 1400 + (x % 3) * 120, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      npc.setInteractive(new Phaser.Geom.Rectangle(-20, -44, 40, 70), Phaser.Geom.Rectangle.Contains);
+      npc.on('pointerdown', () => this.showHint(role + ': Добро пожаловать в Тихую деревню'));
+      this.add.text(x, y - 54, role, {
+        fontFamily: 'monospace', fontSize: '10px', color: '#f5e9c9',
+        stroke: '#3e3328', strokeThickness: 3,
+      }).setOrigin(0.5).setDepth(y + 30).setAlpha(0.82);
+    }
   }
 
   private createHouse(x: number, y: number, roofColor: number, label: string) {
