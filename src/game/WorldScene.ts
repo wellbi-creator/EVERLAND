@@ -4,8 +4,8 @@ type ResourceNode = { sprite: Phaser.GameObjects.Container; kind: 'wood' | 'ston
 
 export class WorldScene extends Phaser.Scene {
   private player!: Phaser.GameObjects.Container;
-  private playerBody!: Phaser.GameObjects.Rectangle;
-  private playerLegs!: Phaser.GameObjects.Rectangle;
+  private playerSprite!: Phaser.GameObjects.Sprite;
+  private isChopping = false;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nodes: ResourceNode[] = [];
@@ -245,22 +245,55 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  private drawHeroFrame(key: string, pose: number, chopping = false) {
+    const g = this.make.graphics({ x: 0, y: 0 });
+    const px = (x: number, y: number, w: number, h: number, color: number) => {
+      g.fillStyle(color, 1); g.fillRect(x, y, w, h);
+    };
+    // Soft ground shadow and a fully pixel-built adventurer.
+    g.fillStyle(0x263a25, 0.38); g.fillEllipse(16, 37, 25, 6);
+    const stride = pose === 1 ? -2 : pose === 2 ? 2 : 0;
+    px(9, 25 + stride, 6, 8, 0x344c3d); px(18, 25 - stride, 6, 8, 0x344c3d);
+    px(8, 31 + stride, 8, 4, 0x49372b); px(17, 31 - stride, 8, 4, 0x49372b);
+    px(9, 15, 15, 12, 0x397b86); px(7, 17, 4, 9, 0xc18a60); px(22, 17, 4, 9, 0xc18a60);
+    px(10, 23, 14, 3, 0x9b713d); px(15, 23, 4, 3, 0xe2c078);
+    px(11, 5, 12, 11, 0xe8b98a); px(9, 3, 15, 5, 0x4b3328);
+    px(8, 6, 4, 7, 0x4b3328); px(21, 6, 4, 5, 0x4b3328);
+    px(13, 9, 2, 2, 0x34251f); px(19, 9, 2, 2, 0x34251f);
+    px(8, 16, 4, 8, 0x397b86); px(22, 16, 4, 8, 0x397b86);
+    // Leather travel pack.
+    px(5, 14, 4, 10, 0x8c5734); px(6, 16, 2, 5, 0xc18b4d);
+    if (chopping) {
+      // Raised arm and a readable wooden-handled axe.
+      px(22, 12, 5, 5, 0xe8b98a); px(24, 7, 3, 8, 0x765034);
+      px(25, 3, 3, 6, 0xb9c8c0); px(22, 3, 7, 3, 0xd7e0d5);
+    }
+    g.generateTexture(key, 32, 40); g.destroy();
+  }
+
   private createPlayer() {
-    this.player = this.add.container(700, 1110);
-    const shadow = this.add.ellipse(0, 18, 36, 14, 0x263a25, 0.42);
-    this.playerLegs = this.add.rectangle(0, 10, 18, 17, 0x493d32);
-    const boots = this.add.rectangle(0, 17, 24, 7, 0x4c3428);
-    this.playerBody = this.add.rectangle(0, -7, 27, 29, 0x3e80a4).setStrokeStyle(3, 0x24485b);
-    const belt = this.add.rectangle(0, 3, 27, 5, 0xb68b4c);
-    const head = this.add.rectangle(0, -31, 21, 21, 0xe8bd91).setStrokeStyle(2, 0x805b43);
-    const hair = this.add.rectangle(0, -41, 23, 8, 0x49372b);
-    const scarf = this.add.rectangle(12, -16, 8, 7, 0xd75c45);
-    this.player.add([shadow, this.playerLegs, boots, this.playerBody, belt, head, hair, scarf]);
-    this.player.setSize(30, 48).setDepth(1140);
+    this.drawHeroFrame('hero-idle', 0);
+    this.drawHeroFrame('hero-walk-0', 1);
+    this.drawHeroFrame('hero-walk-1', 0);
+    this.drawHeroFrame('hero-walk-2', 2);
+    this.drawHeroFrame('hero-chop-0', 0, true);
+    this.drawHeroFrame('hero-chop-1', 1, true);
+    this.drawHeroFrame('hero-chop-2', 2, true);
+    this.anims.create({ key: 'hero-idle', frames: [{ key: 'hero-idle' }], frameRate: 1, repeat: -1 });
+    this.anims.create({ key: 'hero-walk', frames: [{ key: 'hero-walk-0' }, { key: 'hero-walk-1' }, { key: 'hero-walk-2' }, { key: 'hero-walk-1' }], frameRate: 9, repeat: -1 });
+    this.anims.create({ key: 'hero-chop', frames: [{ key: 'hero-chop-0' }, { key: 'hero-chop-1' }, { key: 'hero-chop-2' }, { key: 'hero-chop-1' }], frameRate: 8, repeat: 0 });
+    this.playerSprite = this.add.sprite(700, 1110, 'hero-idle').setOrigin(0.5, 0.86).setScale(2).setDepth(1140);
+    this.playerSprite.play('hero-idle');
+    this.playerSprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, (animation: Phaser.Animations.Animation) => {
+      if (animation.key === 'hero-chop') {
+        this.isChopping = false;
+        this.playerSprite.play('hero-idle');
+      }
+    });
   }
 
   update(_time: number, delta: number) {
-    const speed = 250;
+    const speed = 210;
     const left = this.cursors.left.isDown || this.keys.A.isDown;
     const right = this.cursors.right.isDown || this.keys.D.isDown;
     const up = this.cursors.up.isDown || this.keys.W.isDown;
@@ -269,30 +302,35 @@ export class WorldScene extends Phaser.Scene {
     let dy = Number(down) - Number(up) + this.joystick.y;
     const length = Math.hypot(dx, dy);
     if (length > 1) { dx /= length; dy /= length; }
-    const moving = length > 0.08;
-    this.player.x = Phaser.Math.Clamp(this.player.x + dx * speed * delta / 1000, 30, this.worldWidth - 30);
-    this.player.y = Phaser.Math.Clamp(this.player.y + dy * speed * delta / 1000, 30, this.worldHeight - 30);
+    const moving = length > 0.08 && !this.isChopping;
+    if (!this.isChopping) {
+      this.playerSprite.x = Phaser.Math.Clamp(this.playerSprite.x + dx * speed * delta / 1000, 30, this.worldWidth - 30);
+      this.playerSprite.y = Phaser.Math.Clamp(this.playerSprite.y + dy * speed * delta / 1000, 30, this.worldHeight - 30);
+    }
     if (moving) {
       this.moveTime += delta;
       this.facing = dx < -0.05 ? -1 : dx > 0.05 ? 1 : this.facing;
-      this.playerBody.setScale(this.facing, 1);
-      this.playerLegs.y = 10 + Math.sin(this.moveTime / 75) * 3;
-      this.playerBody.y = -7 + Math.abs(Math.sin(this.moveTime / 75)) * 2;
-    } else {
-      this.playerLegs.y = 10;
-      this.playerBody.y = -7 + Math.sin(_time / 380) * 1.2;
+      this.playerSprite.setFlipX(this.facing < 0);
+      if (this.playerSprite.anims.currentAnim?.key !== 'hero-walk') this.playerSprite.play('hero-walk');
+    } else if (!this.isChopping && this.playerSprite.anims.currentAnim?.key !== 'hero-idle') {
+      this.playerSprite.play('hero-idle');
     }
-    this.player.setDepth(this.player.y + 35);
+    this.playerSprite.setDepth(this.playerSprite.y + 35);
   }
 
   gatherNearby() {
     const target = this.nodes
-      .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.player.x, this.player.y, node.x, node.y) < 115)
-      .sort((a, b) => Phaser.Math.Distance.Between(this.player.x, this.player.y, a.x, a.y) - Phaser.Math.Distance.Between(this.player.x, this.player.y, b.x, b.y))[0];
+      .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 115)
+      .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.player.x, this.player.y, b.x, b.y))[0];
     if (!target) {
       document.querySelector('#hint')!.textContent = 'Подойди ближе к дереву или камню';
       return;
     }
+    this.isChopping = true;
+    this.playerSprite.play('hero-chop', true);
+    this.playerSprite.setFlipX(target.x < this.playerSprite.x);
+    target.sprite.setAngle(0);
+    this.tweens.add({ targets: target.sprite, angle: { from: -2, to: 2 }, duration: 90, yoyo: true, repeat: 3, onComplete: () => target.sprite?.setAngle(0) });
     target.amount--;
     if (target.kind === 'wood') this.wood++;
     else this.stone++;
