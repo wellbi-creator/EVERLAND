@@ -20,6 +20,8 @@ export class WorldScene extends Phaser.Scene {
   private facing = 1;
   wood = 0;
   stone = 0;
+  boards = 0;
+  campfires = 0;
   private worldWidth = 3000;
   private worldHeight = 2100;
 
@@ -443,6 +445,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   gatherNearby() {
+    if (this.interactNearby()) return;
     const target = this.nodes
       .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 125)
       .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, b.x, b.y))[0];
@@ -475,6 +478,23 @@ export class WorldScene extends Phaser.Scene {
     }
     this.showHint(target.kind === 'wood' ? '🪓 +1 дерево' : '⛏ +1 камень', 2600);
     window.dispatchEvent(new Event('everland:resources'));
+  }
+
+  craft(item: 'boards' | 'campfire'): boolean {
+    if (item === 'boards') {
+      if (this.wood < 10) return false;
+      this.wood -= 10;
+      this.boards += 4;
+      this.showHint('🪵 Изготовлено 4 доски');
+    } else {
+      if (this.wood < 8 || this.stone < 4) return false;
+      this.wood -= 8;
+      this.stone -= 4;
+      this.campfires += 1;
+      this.showHint('🔥 Костёр добавлен в инвентарь');
+    }
+    window.dispatchEvent(new Event('everland:resources'));
+    return true;
   }
 
   private isBlocked(x: number, y: number): boolean {
@@ -512,7 +532,21 @@ export class WorldScene extends Phaser.Scene {
     });
   }
 
+  private interactNearby(): boolean {
+    const shop = [{ x: 590, y: 950 }, { x: 1290, y: 950 }]
+      .find((point) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, point.x, point.y) < 185);
+    if (!shop) return false;
+    window.dispatchEvent(new CustomEvent('everland:open-panel', { detail: 'shop' }));
+    return true;
+  }
+
   private tryGatherAt(x: number, y: number) {
+    const clickedShop = [{ x: 590, y: 950 }, { x: 1290, y: 950 }]
+      .some((point) => Phaser.Math.Distance.Between(x, y, point.x, point.y) < 125);
+    if (clickedShop) {
+      if (!this.interactNearby()) this.showHint('Подойди ближе к торговой лавке');
+      return;
+    }
     const target = this.nodes
       .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(x, y, node.x, node.y) < 90)
       .sort((a, b) => Phaser.Math.Distance.Between(x, y, a.x, a.y) - Phaser.Math.Distance.Between(x, y, b.x, b.y))[0];
