@@ -17,7 +17,6 @@ export class WorldScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
-    this.physics.world.setBounds(0, 0, this.worldWidth, this.worldHeight);
     this.drawWorld();
     this.createResources();
     this.createPlayer();
