@@ -9,6 +9,8 @@ export class WorldScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private nodes: ResourceNode[] = [];
+  private houseColliders: Array<{ left: number; right: number; top: number; bottom: number }> = [];
+  private hintEvent?: Phaser.Time.TimerEvent;
   private joystick = { x: 0, y: 0 };
   private touchOrigin: { x: number; y: number; worldX: number; worldY: number } | null = null;
   private touchMoved = false;
@@ -23,6 +25,7 @@ export class WorldScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBounds(0, 0, this.worldWidth, this.worldHeight);
+    this.houseColliders = [];
     this.drawWorld();
     this.createResources();
     this.createPlayer();
@@ -163,22 +166,68 @@ export class WorldScene extends Phaser.Scene {
 
   private createHouse(x: number, y: number, roofColor: number, label: string) {
     const house = this.add.container(x, y);
-    const shadow = this.add.ellipse(0, 48, 205, 48, 0x263b29, 0.35);
-    const base = this.add.rectangle(0, 0, 150, 112, 0xd8c49a).setStrokeStyle(5, 0x6b5138);
-    const side = this.add.rectangle(67, 0, 15, 104, 0xb69b70);
-    const roof = this.add.triangle(0, -73, -100, 53, 100, 53, roofColor).setStrokeStyle(6, 0x573b2d);
-    const roofShade = this.add.triangle(0, -65, 0, 45, 92, 45, Phaser.Display.Color.IntegerToColor(roofColor).darken(18).color);
-    const door = this.add.rectangle(-4, 30, 34, 58, 0x65432e).setStrokeStyle(3, 0x493326);
-    const knob = this.add.circle(8, 31, 3, 0xe5bd69);
-    const window1 = this.add.rectangle(-48, -12, 27, 27, 0x8ac7c8).setStrokeStyle(4, 0x684d38);
-    const window2 = this.add.rectangle(47, -12, 27, 27, 0x8ac7c8).setStrokeStyle(4, 0x684d38);
-    const awning = this.add.rectangle(0, 58, 174, 9, 0x795b3b);
-    house.add([shadow, base, side, roof, roofShade, door, knob, window1, window2, awning]);
+    const roofDark = Phaser.Display.Color.IntegerToColor(roofColor).darken(22).color;
+    const roofLight = Phaser.Display.Color.IntegerToColor(roofColor).lighten(16).color;
+
+    // Soft shadow, stone foundation and a small timber porch.
+    house.add([
+      this.add.ellipse(0, 68, 226, 54, 0x263b29, 0.38),
+      this.add.rectangle(0, 52, 174, 18, 0x78634a).setStrokeStyle(3, 0x51402f),
+      this.add.rectangle(0, 42, 164, 12, 0xb5a17b),
+      this.add.rectangle(0, 5, 154, 112, 0xd8c49a).setStrokeStyle(5, 0x6b5138),
+      this.add.rectangle(0, 57, 164, 10, 0x796044),
+      this.add.rectangle(-71, 5, 12, 108, 0x79563a),
+      this.add.rectangle(71, 5, 12, 108, 0x79563a),
+      this.add.rectangle(0, -47, 150, 8, 0xead8ae),
+      // Roof with layered eaves, shingles and a chimney.
+      this.add.rectangle(53, -102, 22, 65, 0x9a7652).setStrokeStyle(3, 0x61452f),
+      this.add.triangle(0, -70, -111, 58, 111, 58, roofDark).setStrokeStyle(7, 0x49372c),
+      this.add.triangle(-5, -76, -98, 53, 5, 53, roofColor),
+      this.add.triangle(5, -76, 5, 53, 98, 53, roofLight),
+      this.add.rectangle(0, -17, 220, 10, roofDark).setStrokeStyle(2, 0x49372c),
+      // Timber frame and front door.
+      this.add.rectangle(-4, 5, 38, 65, 0x65432e).setStrokeStyle(4, 0x493326),
+      this.add.rectangle(-4, -26, 48, 8, 0x795337),
+      this.add.rectangle(-4, 5, 5, 56, 0x956b42),
+      this.add.circle(9, 7, 4, 0xe5bd69),
+      // Windows with wooden frames and crossbars.
+      this.add.rectangle(-49, -5, 34, 36, 0x8ac7c8).setStrokeStyle(5, 0x684d38),
+      this.add.rectangle(47, -5, 34, 36, 0x8ac7c8).setStrokeStyle(5, 0x684d38),
+      this.add.rectangle(-49, -5, 4, 34, 0x684d38),
+      this.add.rectangle(-49, -5, 32, 4, 0x684d38),
+      this.add.rectangle(47, -5, 4, 34, 0x684d38),
+      this.add.rectangle(47, -5, 32, 4, 0x684d38),
+      // Porch posts and roof support.
+      this.add.rectangle(-83, 25, 8, 60, 0x765034),
+      this.add.rectangle(83, 25, 8, 60, 0x765034),
+      this.add.rectangle(0, -7, 190, 8, 0x765034),
+      this.add.rectangle(-4, 47, 62, 7, 0x9a7448),
+      // Small wall details and warm window glow.
+      this.add.rectangle(-49, -5, 23, 25, 0xb5e0d5, 0.42),
+      this.add.rectangle(47, -5, 23, 25, 0xb5e0d5, 0.42),
+      this.add.rectangle(-38, 40, 10, 8, 0x8b9b55),
+      this.add.rectangle(-38, 34, 8, 6, 0xd9a45b),
+    ]);
+    // A few visible roof-board lines give the roof a hand-built look.
+    const roofLines = this.add.graphics();
+    roofLines.lineStyle(3, roofDark, 0.75);
+    for (let row = 0; row < 4; row++) {
+      const yy = -91 + row * 17;
+      roofLines.beginPath();
+      roofLines.moveTo(-78 + row * 7, yy);
+      roofLines.lineTo(78 - row * 7, yy);
+      roofLines.strokePath();
+    }
+    house.add(roofLines);
     house.setDepth(y + 80);
-    this.add.text(x, y + 100, label, {
+
+    // Solid footprint: the character can walk around the house, never through it.
+    this.houseColliders.push({ left: x - 91, right: x + 91, top: y - 53, bottom: y + 67 });
+
+    this.add.text(x, y + 104, label, {
       fontFamily: 'monospace', fontSize: '12px', color: '#f8ebc9',
       stroke: '#493b2c', strokeThickness: 4,
-    }).setOrigin(0.5).setDepth(y + 100);
+    }).setOrigin(0.5).setDepth(y + 110);
   }
 
   private createSceneryTree(x: number, y: number, variant: number) {
@@ -325,8 +374,10 @@ export class WorldScene extends Phaser.Scene {
     if (length > 1) { dx /= length; dy /= length; }
     const moving = length > 0.08 && !this.isChopping;
     if (!this.isChopping) {
-      this.playerSprite.x = Phaser.Math.Clamp(this.playerSprite.x + dx * speed * delta / 1000, 30, this.worldWidth - 30);
-      this.playerSprite.y = Phaser.Math.Clamp(this.playerSprite.y + dy * speed * delta / 1000, 30, this.worldHeight - 30);
+      const nextX = Phaser.Math.Clamp(this.playerSprite.x + dx * speed * delta / 1000, 30, this.worldWidth - 30);
+      const nextY = Phaser.Math.Clamp(this.playerSprite.y + dy * speed * delta / 1000, 30, this.worldHeight - 30);
+      if (!this.isBlocked(nextX, this.playerSprite.y)) this.playerSprite.x = nextX;
+      if (!this.isBlocked(this.playerSprite.x, nextY)) this.playerSprite.y = nextY;
     }
     if (moving) {
       this.moveTime += delta;
@@ -344,7 +395,7 @@ export class WorldScene extends Phaser.Scene {
       .filter((node) => node.amount > 0 && Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, node.x, node.y) < 125)
       .sort((a, b) => Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, a.x, a.y) - Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, b.x, b.y))[0];
     if (!target) {
-      document.querySelector('#hint')!.textContent = 'Подойди ближе и нажми на дерево или камень';
+      this.showHint('Подойди ближе и нажми на дерево или камень');
       return;
     }
     this.gatherTarget(target);
@@ -353,7 +404,7 @@ export class WorldScene extends Phaser.Scene {
   private gatherTarget(target: ResourceNode) {
     if (this.isChopping || target.amount <= 0) return;
     if (Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, target.x, target.y) > 155) {
-      document.querySelector('#hint')!.textContent = 'Подойди ближе, чтобы взаимодействовать';
+      this.showHint('Подойди ближе, чтобы взаимодействовать');
       return;
     }
     this.isChopping = true;
@@ -370,8 +421,27 @@ export class WorldScene extends Phaser.Scene {
     } else {
       target.sprite.setAlpha(0.72);
     }
-    document.querySelector('#hint')!.textContent = target.kind === 'wood' ? '🪓 Персонаж рубит дерево · +1 дерево' : '⛏ Персонаж добывает камень · +1 камень';
+    this.showHint(target.kind === 'wood' ? '🪓 +1 дерево' : '⛏ +1 камень', 2600);
     window.dispatchEvent(new Event('everland:resources'));
+  }
+
+  private isBlocked(x: number, y: number): boolean {
+    // The sprite's feet are the movement anchor, so slightly expand each building footprint.
+    return this.houseColliders.some((rect) =>
+      x + 13 > rect.left && x - 13 < rect.right &&
+      y + 5 > rect.top && y - 9 < rect.bottom
+    );
+  }
+
+  private showHint(message: string, duration = 2200) {
+    const hint = document.querySelector<HTMLElement>('#hint');
+    if (!hint) return;
+    hint.textContent = message;
+    hint.classList.add('visible');
+    this.hintEvent?.remove(false);
+    this.hintEvent = this.time.delayedCall(duration, () => {
+      hint.classList.remove('visible');
+    });
   }
 
   private tryGatherAt(x: number, y: number) {
